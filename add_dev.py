@@ -22,38 +22,38 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 try:
     from Pic_Berry_C import *
 except:
-    print "File di configurazione mancante"
+    print("File di configurazione mancante")
 
 db = MySQLdb.connect(host="localhost",user="root",passwd=passMy)
 cursore = db.cursor()
 cursore.execute('USE pic_berry')
-print "Utlity inserimento devices Pic&Berry, (CRTL+C per uscire)"
-device = raw_input("Nome device: ")
-adr = input("indirizzo del device: ")
-config = input("dammi il valore del config (6 -> senza TA, 7-> con TA: ")
-config1 = input("dammi valore acceso (8): ")
-config2 = input("dammi il valore spento (5): ")
+print("Utlity inserimento devices Pic&Berry, (CRTL+C per uscire)")
+device = input("Nome device: ")
+adr = eval(input("indirizzo del device: "))
+config = eval(input("dammi il valore del config (6 -> senza TA, 7-> con TA: "))
+config1 = eval(input("dammi valore acceso (8): "))
+config2 = eval(input("dammi il valore spento (5): "))
 
-strconf = raw_input("dammi STRCONF maiuscolo (SIC): ")
+strconf = input("dammi STRCONF maiuscolo (SIC): ")
 sql = "SELECT * FROM devices WHERE device = '%s'" %(device)
 cursore.execute(sql)
 results = cursore.fetchone()
-print results
+print(results)
 if results:
-   print " DISPOSITIVO NON CONFIGURATO !!!!!"
-   print 'Nome già usato'
+   print(" DISPOSITIVO NON CONFIGURATO !!!!!")
+   print('Nome già usato')
    exit()  
 sql = "SELECT * FROM devices WHERE adr = %d" %(adr)
 cursore.execute(sql)
 results = cursore.fetchone()
-print results
+print(results)
 if results:
-   print " DISPOSITIVO NON CONFIGURATO !!!!!"
-   print 'Indirizzo già usato'
+   print(" DISPOSITIVO NON CONFIGURATO !!!!!")
+   print('Indirizzo già usato')
    exit() 
 
 
@@ -61,11 +61,11 @@ if results:
 #cursore.execute(sql)
 sql = "INSERT INTO devices(device,adr,net,pwd,config,config1,config2,strconf) values ('%s', %d, %d, %d, %d, %d, %d, '%s')" % (device,adr, net, pwd, config,config1,config2,strconf) #2 è fotov, 2 è cripta messaggi
 cursore.execute(sql)            
-print "INSERIMENTO DEVICE COMPLETATO!!!!"
+print("INSERIMENTO DEVICE COMPLETATO!!!!")
 sql = "SELECT * FROM devices WHERE device = '%s'" %(device)
 cursore.execute(sql)
 results = cursore.fetchone()
-print results
+print(results)
 db.commit()
 db.close()
 

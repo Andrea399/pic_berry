@@ -14,7 +14,7 @@ import MySQLdb
 
 import os 
 import random #, time
-import SocketServer             # per sockey python
+import socketserver             # per sockey python
 import threading #Thread,Event,Lock   #per threadPHP
 
 from datetime import datetime, date, time, timedelta
@@ -30,11 +30,11 @@ import PeB
 try:
     import RPi.GPIO as GPIO
 except:
-    print "No root privileges.\nSkipping RPi.GPIO import"
+    print("No root privileges.\nSkipping RPi.GPIO import")
 try:
     from Pic_Berry_C import *
 except:
-    print "File di configurazione mancante"
+    print("File di configurazione mancante")
 
 
 MyID = []  # inizializzato cosi non da errore su thread definire global dove la voglio usare !!!
@@ -46,7 +46,7 @@ GPIOLock= threading.Lock()
 logLock= threading.Lock()
 EventLock= threading.Lock()  # mettere il lock agli eventi dappertutto se non trovo niente di meglio 
 
-class MyTCPHandler(SocketServer.BaseRequestHandler):
+class MyTCPHandler(socketserver.BaseRequestHandler):
     """
     The RequestHandler class for our server.
 
@@ -61,15 +61,15 @@ class MyTCPHandler(SocketServer.BaseRequestHandler):
         #print devices
         # self.request is the TCP socket connected to the client
         self.data = self.request.recv(1024).strip()
-        print "{} wrote:".format(self.client_address[0])        
-        print self.data
+        print("{} wrote:".format(self.client_address[0]))        
+        print(self.data)
         GPIOLock.acquire()
         GPIO.remove_event_detect(15)
         enEvent = False
         
         sleep(.5)
         richiesta = self.data.split()
-        print richiesta       
+        print(richiesta)       
         try:
             if richiesta[0] == "aggiorna":
                 for d in devices:
@@ -92,11 +92,11 @@ class MyTCPHandler(SocketServer.BaseRequestHandler):
             elif richiesta[0]== "stato":
                 risposta = leggiStato(richiesta[0], richiesta[1])
             else:
-                print "comando errato"
+                print("comando errato")
                 risposta = " Non ho capito"
                 #risposta= risposta.ljust(40)
         except IndexError:
-            print "Arrivata richiesta nulla"
+            print("Arrivata richiesta nulla")
             risposta = " 0 0 0 0 0 0 0 0 "
         risposta= risposta.ljust(40)        
         #print reqData(dev1) #aggiornare tutti non solo dev1
@@ -149,7 +149,7 @@ def sendMail(subject="ALERT da PiC & Berry",text=":)",text1="?"):
         mail.sendmail(MyMail,ToMail, m)
         mail.close()
     except:
-        print 'Mail NON inviata...\nServer mail non disponibile.'
+        print('Mail NON inviata...\nServer mail non disponibile.')
     #mail.close()
     return
 
@@ -169,7 +169,7 @@ def WaitCall():
     #    strRep=PeB.rfmRX(False,*MyID)
     PeB.rfmEn()
     strRep=PeB.rfmRX(False,*MyID)
-    print strRep 
+    print(strRep) 
     #try:
     #    server.serve_forever()
     #except KeyboardInterrupt:
@@ -187,7 +187,7 @@ def checkRX(timeout,deviceAtteso=255): # controlla che chi invia messaggio sia e
     if deviceAtteso == 255:           # usato per chiamata da dispositivi, dove non viene impostato deviceAtteso da chiamata 
         return strRep        
     if (strRep != None and strRep[6] != deviceAtteso):
-        print "risponditore:"+ str(strRep[6])+" atteso da:"+ str(deviceAtteso) # test togliere
+        print("risponditore:"+ str(strRep[6])+" atteso da:"+ str(deviceAtteso)) # test togliere
         return None    
     return strRep
 
@@ -205,9 +205,9 @@ def istantaneo():
             sleep(.1)
         else:
             stringaI = stringaI+" 0 "+" 0 "+" 0 "+" 0 "
-            print devices[nd]
+            print(devices[nd])
 
-    print stringaI              
+    print(stringaI)              
     
     return stringaI.ljust(40)
 
@@ -215,7 +215,7 @@ def inviaComando(richiesta, ndev):    #ndev è il nome del device
     for nd in devices:
         #print nd
         if nd[0] == ndev and nd[9].find('C') != -1:
-            print "trovata !!!"            
+            print("trovata !!!")            
             if (richiesta == "accendi"):
                 comando = "G"
             elif (richiesta == "spegni"):
@@ -238,11 +238,11 @@ def inviaComando(richiesta, ndev):    #ndev è il nome del device
         else:
             stringaRisp = "0 "+" 0 "+" 0 "+" 0 "     
 
-    print stringaRisp             
+    print(stringaRisp)             
     return stringaRisp.ljust(40)
 
 def salvaStato(risp):    # risp è la stringa arrivata da pic
-    print risp
+    print(risp)
     db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     if risp[0] == "g" or risp[0] == "n":
@@ -252,7 +252,7 @@ def salvaStato(risp):    # risp è la stringa arrivata da pic
             sql = "UPDATE devices SET stato = '%s' WHERE adr = %s;" % ('g', risp[6])
         else:
             sql = "UPDATE devices SET stato = '%s' WHERE adr = %s;" % ('n', risp[6])            
-    print sql
+    print(sql)
 
     cursore.execute(sql)
     db.commit()            
@@ -296,7 +296,7 @@ def confPic(device,deviceOld): # device tutti i numeri ID e conf, device old sol
 
 def confPicW(device): # invio config, alertSet, AlertRet, 0,0 
     pack = ["D"] + device[4:7] +[0,0,device[1],MyID[0],MyID[1],MyID[2]]   
-    print pack
+    print(pack)
     PeB.rfmTX(*(pack))
     strRep = checkRX(True,device[1])
     return strRep
@@ -309,11 +309,11 @@ def sincPic(device): # ritorna la differenza di ora
         minuti = data.minute
         secondi = data.second
         pack = ["S",giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2]] 
-        print pack
+        print(pack)
         #PeB.rfmTX(giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2])
         PeB.rfmTX(*(pack))
         strRep = checkRX(True,device[1])
-        print strRep
+        print(strRep)
         if strRep != None and strRep[0]=="s" and strRep[1]== giorno and strRep[2]== ora  and strRep[3]==minuti and strRep[4]== secondi and (-3 < strRep[5] < 3): # risponde con giorno, minuti, secondi giusti e deltasec !!!attenzione nuovi pic rispondono solo in positivo !!!
             break
     return strRep
@@ -357,10 +357,10 @@ def reqData(dev):
         if watt[0] == 'r' and watt[5]< 3: # vedere valore di c2 per inserire in database !!!!!!
             try:
                 giorno = datetime(data.year, 1, 1,watt[2]/60,watt[2]%60) + timedelta(watt[1] - 1)  # vedere cosa succede fine anno , meglio fare un controllo prima di inserire
-                print giorno
+                print(giorno)
             except ValueError:
                 trace("ricevuto data errata",str(dev[0]))
-                print "ricevuto data errata"
+                print("ricevuto data errata")
                 db.close()
                 return esito        
             if giorno > data:
@@ -419,7 +419,7 @@ def leggiReq(bit):
     """
     global enEvent
     global enEmail
-    print "Arrivato interrupt"+str(bit)
+    print("Arrivato interrupt"+str(bit))
     GPIOLock.acquire()
     
     strRep = checkRX(True)
@@ -427,7 +427,7 @@ def leggiReq(bit):
     #enEvent = False
     #sleep(.5)
     trace("arrivato interrupt",str(strRep))# dopo togliere per non riempire il log e metterlo dentro if qui sotto
-    print strRep
+    print(strRep)
     #se mi blocco qui, incasiono il PIC ATTENZIONE !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     if strRep !=None and strRep[0] == 'b':
         pack = ["B",0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
@@ -466,7 +466,7 @@ def leggiReq(bit):
     
     #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
     #enEvent = True           
-    print 'esco da interrupt, abilita di nuovo evento'
+    print('esco da interrupt, abilita di nuovo evento')
     return
 
 def update(dev):   
@@ -477,7 +477,7 @@ def update(dev):
    MySql= "SELECT MAX(giorno) FROM %s;" %(dev_gg)
    cursore.execute(MySql)   
    risp = cursore.fetchone()
-   print risp
+   print(risp)
    if risp[0] == None:
       MySql= "SELECT MIN(giorno) FROM %s;" % (dev)
       cursore.execute(MySql)
@@ -488,7 +488,7 @@ def update(dev):
       giornoReg = risp[0]
    else:
       giornoReg = risp[0]+ relativedelta(days=1)
-   print risp
+   print(risp)
    oggi = datetime.now()
 
    while (giornoReg < oggi.date()):
@@ -532,15 +532,15 @@ def update(dev):
       MySql= "INSERT INTO %s (giorno, watt, maxi, max5, max5_time, inizio, fine ) values ('%s', %d, %d, %d, '%s', '%s', '%s');" %(dev_gg, giornoReg, watt, massimo, watt5M, ora_massimo5, inizio, fine)
       MySql= "INSERT INTO %s (giorno, watt, maxi, max5, max5_time, inizio, fine ) values ('%s', %d, %d, %d, '%s', '%s', '%s');" %(dev_gg, giornoReg, watt, massimo, watt5M, ora_massimo5, inizio, fine)
       
-      print MySql
-      print type(dev_gg)
-      print type(giornoReg)
-      print type(watt)  #questo è errato
-      print type(massimo)
-      print type(watt5M)
-      print type(ora_massimo5)
-      print type(inizio)
-      print type(fine) #oReg, watt, massimo, watt5M, ora_massimo5, inizio, fine
+      print(MySql)
+      print(type(dev_gg))
+      print(type(giornoReg))
+      print(type(watt))  #questo è errato
+      print(type(massimo))
+      print(type(watt5M))
+      print(type(ora_massimo5))
+      print(type(inizio))
+      print(type(fine)) #oReg, watt, massimo, watt5M, ora_massimo5, inizio, fine
      
     
       cursore.execute(MySql)
@@ -620,7 +620,7 @@ def update_m(dev):
 
       dayToReg = str(giornoLast - relativedelta(days=1))
       MySql= "INSERT INTO %s (giorno, watt, prod_max_data, prod_max, watt_max_data, watt_max, watt_max5_data, watt_max5, totale ) values ('%s', %d, '%s', %d, '%s', %d, '%s', %d, %d);" %(dev_mm, dayToReg, watt, max_gg_D, max_gg, max_D, massimo, max5_D, max5, tot)
-      print MySql
+      print(MySql)
       cursore.execute(MySql)
       giornoLast = giornoLast + relativedelta(months=1)
       giornoReg = giornoReg+ relativedelta(months=1)   
@@ -638,7 +638,7 @@ def trace(funzione, esito):
     log.write("\n")
     log.close()
     logLock.release()
-    print(logTime.strftime('%Y-%m-%d %H:%M:%S :')+funzione+" "+esito+"\n")
+    print((logTime.strftime('%Y-%m-%d %H:%M:%S :')+funzione+" "+esito+"\n"))
     return
 
 def loadDevices():
@@ -653,7 +653,7 @@ def loadDevices():
             MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
             #print MyID
     except:
-        print "Error unable to fecth data"
+        print("Error unable to fecth data")
     db.close()
     return
 
@@ -674,7 +674,7 @@ if __name__ == "__main__":
        
         # PER SOCKET php
         HOST, PORT = "localhost", 9999
-        server = SocketServer.TCPServer((HOST, PORT), MyTCPHandler)        
+        server = socketserver.TCPServer((HOST, PORT), MyTCPHandler)        
         threadPHP = threading.Thread(target=serverPHP)
         threadPHP.start()
         
@@ -686,9 +686,9 @@ if __name__ == "__main__":
             devices = list(cursore.fetchall()) #attenzione è diventata una lista di tuple
             if (devices[0][0] == 'io'):
                 MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
-                print MyID
+                print(MyID)
         except:
-            print "Error unable to fecth data"
+            print("Error unable to fecth data")
         db.close()
         
         
@@ -707,7 +707,7 @@ if __name__ == "__main__":
         #print reqData(dev1)
         for i in devices:
             if i[0] != 'io':
-                print i
+                print(i)
                 
       
         ''' funzione ok per dire che ho capito che stai per staccare corrente !!!!
@@ -750,12 +750,12 @@ if __name__ == "__main__":
                 PeB.rfmEn()              
                 GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
                 enEvent = True           
-            a = raw_input(" scegli cosa fare i,s,w,c,d,2(Fotov),3(Scambio),t(test),x :")            
+            a = input(" scegli cosa fare i,s,w,c,d,2(Fotov),3(Scambio),t(test),x :")            
             if (a== 'i'):
                 GPIO.remove_event_detect(15) #attenzione a rimuovere solo se c'è
                 enEvent = False
                 sleep(1)                
-                print istantRX(dev1)            
+                print(istantRX(dev1))            
             elif (a == 's'):                
                 GPIO.remove_event_detect(15)
                 enEvent = False
@@ -766,23 +766,23 @@ if __name__ == "__main__":
                 enEvent = False
                 sleep(.5)
                 for i in range(50):
-                    print istantRX(dev1)
+                    print(istantRX(dev1))
                 
             elif (a == 'w'):                
                 GPIO.remove_event_detect(15)
                 enEvent = False
                 sleep(.5)
-                print reqData(dev1)
+                print(reqData(dev1))
             elif (a == 'c'):
                 GPIO.remove_event_detect(15)
                 enEvent = False                
-                i= input ("dammi il vecchio indirizzo per " +str(dev1)+" :")
-                print confPic(dev1,i)
+                i= eval(input ("dammi il vecchio indirizzo per " +str(dev1)+" :"))
+                print(confPic(dev1,i))
             elif (a == 'd'):
                 GPIO.remove_event_detect(15)
                 enEvent = False
                 sleep(.5)
-                print confPicW(dev1)                
+                print(confPicW(dev1))                
             elif (a == '2'):
                 GPIO.remove_event_detect(15)
                 enEvent = False
@@ -791,12 +791,12 @@ if __name__ == "__main__":
                 GPIO.remove_event_detect(15)
                 enEvent = False
                 dev1= list(devices[2])
-                print dev1
+                print(dev1)
             elif (a == '4'):
                 GPIO.remove_event_detect(15)
                 enEvent = False
                 dev1= list(devices[3])
-                print dev1
+                print(dev1)
             elif (a == 'x'):
                 break
             else:
@@ -805,7 +805,7 @@ if __name__ == "__main__":
         server.shutdown() # messo per chiudere il server quando esco !!!! togliere in produzione
         GPIO.cleanup()
     except KeyboardInterrupt:
-        print "keyboard interrupt"
+        print("keyboard interrupt")
         #GPIO.cleanup()
         server.shutdown()
         threadPHP.close() # spengo soket PHP         

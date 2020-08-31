@@ -17,11 +17,11 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 try:
     from Pic_Berry_C import *
 except:
-    print "File di configurazione mancante"
+    print("File di configurazione mancante")
 
 db = MySQLdb.connect(host="localhost",user="root",passwd=passMy)
 cursore = db.cursor()
@@ -71,4 +71,4 @@ sql = '''CREATE TABLE IF NOT EXISTS `scambio_ii` (
 cursore.execute(sql)
 db.commit()
 db.close()
-print "Configurazione archivi terminata"
+print("Configurazione archivi terminata")

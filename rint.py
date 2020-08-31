@@ -3,7 +3,7 @@ import MySQLdb
 
 import os 
 import random #, time
-import SocketServer             # per sockey python
+import socketserver             # per sockey python
 import threading #Thread,Event,Lock   #per threadPHP
 
 from datetime import datetime, date, time, timedelta
@@ -17,14 +17,15 @@ from email.mime.text import MIMEText #cancellare mime che fa casini #su linux sm
 
 import PeB
 import paho.mqtt.client as mqtt
+from functools import reduce
 try:
     import RPi.GPIO as GPIO
 except:
-    print "No root privileges.\nSkipping RPi.GPIO import"
+    print("No root privileges.\nSkipping RPi.GPIO import")
 try:
     from Pic_Berry_C import *
 except:
-    print "File di configurazione mancante"
+    print("File di configurazione mancante")
 
 GPIO.setmode(GPIO.BOARD)
 GPIO.setup(15, GPIO.IN) # ingresso interrupt rfm12b
@@ -43,16 +44,16 @@ def on_connect(client, userdata, rc):
     if rc == 0:
          print("Connected successfully.")
     else:
-         print("Connection failed. rc= "+str(rc))
+         print(("Connection failed. rc= "+str(rc)))
 
 def on_publish(client, userdata, mid):
-    print("Message "+str(mid)+" published.")
+    print(("Message "+str(mid)+" published."))
 
 def on_subscribe(client, userdata, mid, granted_qos):
-    print("Subscribe with mid "+str(mid)+" received.")
+    print(("Subscribe with mid "+str(mid)+" received."))
 
 def on_message(client, userdata, msg):
-    print("Message received on topic "+msg.topic+" with QoS "+str(msg.qos)+" and payload "+msg.payload)
+    print(("Message received on topic "+msg.topic+" with QoS "+str(msg.qos)+" and payload "+msg.payload))
 
 mqttuser= "mqttuser"
 mqttpassword = "serielmqtt"
@@ -78,7 +79,7 @@ mqttclient.publish("device/term", "Hello World Message!")
 rc = 0
 #while rc == 0:
 rc = mqttclient.loop_start()
-print("rc: " + str(rc))
+print(("rc: " + str(rc)))
 
 #convert string to hex
 def toHex(s):
@@ -94,7 +95,7 @@ def leggiReq(bit):
     """  Qui leggo le richieste dai dispositivi
     """
     global numeri           
-    print 'Arrivato interrupt', numeri
+    print('Arrivato interrupt', numeri)
     numeri= numeri+1
     return
 
@@ -103,36 +104,36 @@ PeB.spiInit()
 
 
 while True:      
-    print "PASSATO QUI"
+    print("PASSATO QUI")
     
-    a = raw_input(" scegli cosa fare t,i,l,c, e, r :")            
-    print " E QUI"
+    a = input(" scegli cosa fare t,i,l,c, e, r :")            
+    print(" E QUI")
     if (a== 't'):
         #GPIO.remove_event_detect(15) #attenzione a rimuovere solo se c'è
         #enEvent = False
         #sleep(1)
         strRep=PeB.rfmTi() 
-        print strRep, bin(strRep)
+        print(strRep, bin(strRep))
     elif (a== 'i'):
         #GPIO.remove_event_detect(15) #attenzione a rimuovere solo se c'è
         #enEvent = False
         #sleep(1)
         strRep=PeB.rfmWr(0x0000)
-        print strRep, bin(strRep)
+        print(strRep, bin(strRep))
     elif (a== 'l'):
         #GPIO.remove_event_detect(15) #attenzione a rimuovere solo se c'è
         #enEvent = False
         #sleep(1)
         strRep=PeB.rfmWr(0xB000)
-        print strRep, bin(strRep)
+        print(strRep, bin(strRep))
     elif (a == 'c'):
-        b = input(" dammi il comando in esadecimale 0x.... :") 
+        b = eval(input(" dammi il comando in esadecimale 0x.... :")) 
         #GPIO.remove_event_detect(15) #attenzione a rimuovere solo se c'è
         #enEvent = False
         
         strRep=PeB.rfmWr(b)
         #sleep(1)                
-        print strRep, bin(strRep)
+        print(strRep, bin(strRep))
     elif (a == 'e'):
         GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# 2016
     elif (a == 'r'):

@@ -14,7 +14,7 @@ import MySQLdb
 
 import os 
 import random #, time
-import SocketServer             # per sockey python
+import socketserver             # per sockey python
 from threading import Thread    #per threadPHP
 
 from datetime import datetime, date, time, timedelta
@@ -27,14 +27,14 @@ import PeB
 try:
     import RPi.GPIO as GPIO
 except:
-    print "No root privileges.\nSkipping RPi.GPIO import"
+    print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
 Fistant ="/var/www/istant.txt"
 MyID = []  # inizializzato cosi non da errore su tread definire global dove la voglio usare !!!
 
-class MyTCPHandler(SocketServer.BaseRequestHandler):
+class MyTCPHandler(socketserver.BaseRequestHandler):
     """
     The RequestHandler class for our server.
 
@@ -46,8 +46,8 @@ class MyTCPHandler(SocketServer.BaseRequestHandler):
     def handle(self):
         # self.request is the TCP socket connected to the client
         self.data = self.request.recv(1024).strip()
-        print "{} wrote:".format(self.client_address[0])
-        print self.data
+        print("{} wrote:".format(self.client_address[0]))
+        print(self.data)
         # just send back the same data, but upper-cased
         self.request.sendall(self.data.upper())
 
@@ -103,7 +103,7 @@ def sincPic(device): # ritorna la differenza di ora
     minuti = data.minute
     secondi = data.second   
     pack = ["S", giorno, ora, minuti,secondi,0,device[1]] 
-    print pack
+    print(pack)
     PeB.rfmTX(*(pack+MyID))
     strRep = checkRX(True)
     return strRep
@@ -220,9 +220,9 @@ if __name__ == "__main__":
             devices = list(cursore.fetchall()) #attenzione è diventata una lista di tuple
             if (devices[0][0] == 'io'):
                 MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
-                print MyID
+                print(MyID)
         except:
-            print "Error unable to fecth data"
+            print("Error unable to fecth data")
         db.close()
         initRadio()
 
@@ -239,7 +239,7 @@ if __name__ == "__main__":
         #print reqData(dev1)
       
         
-        print sincPic(dev1)
+        print(sincPic(dev1))
         while True:
            st = checkRX(True)
            if st != None:
@@ -254,18 +254,18 @@ if __name__ == "__main__":
             #strRep = checkRX(True)
             #print strRep
             #a = 'D'
-            a = raw_input(" scegli cosa fare i,s,w,c,x :")            
+            a = input(" scegli cosa fare i,s,w,c,x :")            
             if (a== 'i'):
-                print istantRX(dev1)
+                print(istantRX(dev1))
             elif (a == 's'):
-                print sincPic(dev1)
+                print(sincPic(dev1))
             elif (a == 'w'):
-                print reqData(dev1)
+                print(reqData(dev1))
             elif (a == 'x'):
                 break
 
     except KeyboardInterrupt:
-        print "keyboard interrupt"
+        print("keyboard interrupt")
         #GPIO.cleanup()
         threadPHP.close() # spengo soket PHP         
 

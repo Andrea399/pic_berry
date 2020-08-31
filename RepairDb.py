@@ -1,8 +1,8 @@
 # -*- coding: cp1252 -*-
 
 from Pic_Berry_C import *
-inizio = input("Da dove inizio: ")
-inizio = input("fino a : ")
+inizio = eval(input("Da dove inizio: "))
+inizio = eval(input("fino a : "))
 db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
 cursore = db.cursor()
 
@@ -12,7 +12,7 @@ if watt != None:
     if watt[0] == 'r' and watt[5]< 3: # vedere valore di c2 per inserire in database !!!!!!
         try:
             giorno = datetime(data.year, 1, 1,watt[2]/60,watt[2]%60) + timedelta(watt[1] - 1)  # vedere cosa succede fine anno , meglio fare un controllo prima di inserire
-            print giorno
+            print(giorno)
         except ValueError:
             trace("ricevuto data errata",str(dev[0]))               
             db.close()

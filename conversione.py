@@ -86,7 +86,7 @@ def updateold():
          fine ='00:00:00'    
       #MySql= "INSERT INTO fotov_gg(giorno, watt, max, max5_time, max5, inizio, fine ) values ('%s', %d, %d, '%s', %d, '%s', '%s')" % (giornoReg, watt, massimo, ora_massimo5, massimo5, inizio, fine)
       MySql= "INSERT INTO fotov_gg(giorno, watt, max, max5_time, max5,inizio, fine ) values ('%s', %d, %d, '%s', %d, '%s', '%s')" % (giornoReg, watt, massimo,  ora_massimo5, massimo5, inizio, fine)
-      print MySql
+      print(MySql)
       cursore.execute(MySql)
       giornoReg = giornoReg+ relativedelta(days=1)
    db.commit()
@@ -118,7 +118,7 @@ def convert_mm():
    while rowOld != None:
       print (rowOld)
       giorno = datetime(rowOld[0],(rowOld[1]),1,0,0)+ relativedelta( months=1 ) - relativedelta(days=1)
-      print giorno
+      print(giorno)
       sql = "insert into fotov_mm(giorno,watt,totale) values ('%s',%d, %d );" % (giorno.strftime('%Y-%m-%d'),rowOld[2],rowOld[7]*1000)
       cursore.execute(sql)
       rowOld =curOld.fetchone()

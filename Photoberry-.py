@@ -16,7 +16,7 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
@@ -35,7 +35,7 @@ def leggiInt(bit):
       while (True):
          ledN = GPIO.input(16) # lo chiamo ledN perche  negato del led: acceso ->false...
          if ledN == True:
-            print "chiamare insertValues"
+            print("chiamare insertValues")
             insertValues() # chiamo funzione che inserisce i valori
             return
          #if giorno != time.strftime("%d"):
@@ -57,7 +57,7 @@ def readValues():
    global giorno
    global ora
 
-   print giorno
+   print(giorno)
    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
    cursore = db.cursor()
    sql = "SELECT * FROM devices;" 
@@ -66,9 +66,9 @@ def readValues():
       devices = cursore.fetchall()
       if (devices[0][0] == 'io'):
          MyID= devices[0][1:4]
-      print MyID
+      print(MyID)
    except:
-      print "Error: unable to fecth data"
+      print("Error: unable to fecth data")
    db.close()
    try:    
       initRadio()
@@ -98,9 +98,9 @@ def readValues():
             watt5 = 0
             max5 = 0
          if (giorno != ora.strftime("%d") and ora.minute%5 == 1): #chiamo funzione serale alle 12:01
-            print giorno, ora.strftime("%d")
+            print(giorno, ora.strftime("%d"))
             giorno = ora.strftime("%d")
-            print "chiama funzione serale"
+            print("chiama funzione serale")
             #ciao()# chiama funzione serale
             update() # chiamo funzione serale 1 minuto dopo mezzanotte
          checkRadio()
@@ -109,7 +109,7 @@ def readValues():
    GPIO.cleanup()
    return
 def ciao():
-   print "ciao, sono il giorno dopo"
+   print("ciao, sono il giorno dopo")
    return
 def initRadio():
    PeB.spiInit()
@@ -124,36 +124,36 @@ def setup(filename = "fotovoltaico.db", createDB = True, apache=True):
    os.chdir(HOME)
    exists = os.path.isdir('Photoberry') ## decidere dove salvare il database
    if (exists):
-      print "~/Photoberry directory already exists"
+      print("~/Photoberry directory already exists")
    else:
-      print "~/Photoberry directory created"
+      print("~/Photoberry directory created")
       os.mkdir('Photoberry')
    os.chdir('Photoberry')
    exists = os.path.isdir('databases')
    if (exists):
-      print "~/Photoberry/databases directory already exists"
+      print("~/Photoberry/databases directory already exists")
    else:
       os.mkdir('databases')
-      print "~/Photoberry/databases directory created"
+      print("~/Photoberry/databases directory created")
    os.chdir('databases')
    if createDB:
       created = createDatabase(filename)
       if created:
-         print "databases created"
+         print("databases created")
       else:
-         print "databases already exist"
+         print("databases already exist")
    if apache:
       os.chdir(HOME+"/Photoberry/databases/")
       exists = os.path.isdir('apache')
       if exists:
-         print "~/Photoberry/databases/apache directory already exists"
+         print("~/Photoberry/databases/apache directory already exists")
       else:
          os.mkdir("apache")
          ## change permissions
          os.system("sudo chown :www-data ~/Photoberry/databases/apache/")
          os.system("chmod -R 770 ~/Photoberry/databases/apache/")
-         print "~/Photoberry/databases/apache directory created"
-   print "FINISHED"
+         print("~/Photoberry/databases/apache directory created")
+   print("FINISHED")
    return
 def createDatabase(filename = "fotovoltaico.db"):
    """ 
@@ -173,30 +173,30 @@ def createDatabase(filename = "fotovoltaico.db"):
       os.chdir('Photoberry/databases')      
    else:
       # run setup
-      print "~/Photoberry/databases does not exist\nPlease run setup.py (run it as user for best results)"
+      print("~/Photoberry/databases does not exist\nPlease run setup.py (run it as user for best results)")
       while True:
-         answer = raw_input("Should I run setup.py which will create the directories (WARNING: if the script has been called a s root it is suggested you quit and run setup.py as user)? (y/N)")
+         answer = input("Should I run setup.py which will create the directories (WARNING: if the script has been called a s root it is suggested you quit and run setup.py as user)? (y/N)")
          if (answer.lower() == "y" or answer.lower() == "yes"):
             setup(filename,False)
             break
          elif (answer.lower() == "n" or answer.lower() == "no"):
-            print "no database"            
+            print("no database")            
             return         
          else:
-            answer = raw_input("Please answer with 'y' or 'n'")   
+            answer = input("Please answer with 'y' or 'n'")   
 
    databaseConn = sqlite3.connect(filename)
    c = databaseConn.cursor()
    # Create table
    try:
       c.execute('''CREATE TABLE lampeggi (DATA date, ORA time)''')
-   except sqlite3.OperationalError, exception:
-      print "Database esiste gia':", exception   
+   except sqlite3.OperationalError as exception:
+      print("Database esiste gia':", exception)   
       created = False
    try:
       c.execute('''CREATE TABLE cumulativo (DATA date, WATT real, INIZIO_PRODUZIONE time, FINE_PRODUZIONE time, ORA_PICCO time, WATT_PICCO real)''')  
-   except sqlite3.OperationalError, exception:
-      print "Database esiste gia':", exception
+   except sqlite3.OperationalError as exception:
+      print("Database esiste gia':", exception)
       created = False
    #####
    #c.execute("INSERT INTO cumulativo VALUES('2010-05-13',5.64,'15:12:04','16:34:12','15:35:00',2512.45)")
@@ -219,24 +219,24 @@ def insertValues(filename = "fotovoltaico.db"):
    global max5
    global oramax5
    ora = datetime.now()
-   print ora
+   print(ora)
    watt5 = watt5 + 1
-   print watt5, Wistant
+   print(watt5, Wistant)
    if pari == 0:
       pari = 1
       t1 = ora.hour*3600 + ora.minute * 60+ ora.second + ora.microsecond * 0.000001
-      print t1, t2, "Pari =0"
+      print(t1, t2, "Pari =0")
       potI = 3600/(t1 - t2)
-      print potI
+      print(potI)
       if potI > max5:
          max5 = potI
          oramax5 = ora.time()
    else:
       pari = 0
       t2 = ora.hour*3600 + ora.minute * 60 + ora.second + ora.microsecond * 0.000001
-      print t1, t2, "Pari =1"
+      print(t1, t2, "Pari =1")
       potI = 3600 /(t2 - t1)
-      print potI
+      print(potI)
       if potI > max5:
          max5 =potI
          oramax5 = ora.time()
@@ -321,7 +321,7 @@ def update():
       if fine == None:
          fine ='00:00:00'    
       MySql= "INSERT INTO giornaliero(giorno, watt, max, max_time, inizio, fine ) values ('%s', %d, %d, '%s', '%s', '%s')" % (giornoReg, watt, massimo, ora_massimo, inizio, fine)
-      print MySql
+      print(MySql)
       cursore.execute(MySql)
       giornoReg = giornoReg+ relativedelta(days=1)   
 
@@ -344,7 +344,7 @@ def updateDatabase(filename = "fotovoltaico_parziale.db", parziale = True, apach
       os.chdir('Photoberry/databases')      
    else:
       # run setup
-      print "Something went wrong, ~/Photoberry/databases does not exist\nPlease run setup.py (for best results run it as user)"
+      print("Something went wrong, ~/Photoberry/databases does not exist\nPlease run setup.py (for best results run it as user)")
       return 1
    if (parziale):
       if (apache):
@@ -352,13 +352,13 @@ def updateDatabase(filename = "fotovoltaico_parziale.db", parziale = True, apach
          copyfile(HOME+"/Photoberry/databases/fotovoltaico.db",HOME+"/Photoberry/databases/apache/fotovoltaico_parziale.db")
          os.chdir("apache")
          if (filename == "fotovoltaico.db"):
-            print "Non si puo' inserire valori parziali nel database 'fotovoltaico.db'\nExiting"
+            print("Non si puo' inserire valori parziali nel database 'fotovoltaico.db'\nExiting")
             return 1
       else:
          #table cumulativi
          copyfile(HOME+"/Photoberry/databases/fotovoltaico.db",HOME+"/Photoberry/databases/fotovoltaico_parziale.db")
          if (filename == "fotovoltaico.db"):
-            print "Non si puo' inserire valori parziali nel database 'fotovoltaico.db'\nExiting"
+            print("Non si puo' inserire valori parziali nel database 'fotovoltaico.db'\nExiting")
             return 1   
    databaseConn = sqlite3.connect(filename)
    c = databaseConn.cursor()
@@ -375,11 +375,11 @@ def updateDatabase(filename = "fotovoltaico_parziale.db", parziale = True, apach
    c.execute("SELECT data FROM lampeggi ORDER BY ROWID DESC LIMIT 1") #seleziona la data ultima entry
    try:
       dataUltimoLampeggio = (c.fetchone())[0]
-   except TypeError, e:
-      print "Empty database, no update done"
+   except TypeError as e:
+      print("Empty database, no update done")
       return 1
 
-   print dataUltimoLampeggio
+   print(dataUltimoLampeggio)
    data = dataUltimoLampeggio
       #WATT
       #conto il numero di entries con la dataUltimoLampeggio
@@ -390,14 +390,14 @@ def updateDatabase(filename = "fotovoltaico_parziale.db", parziale = True, apach
    for i in range(len(lampeggiList)):
       lampeggi.append((lampeggiList[i])[0])
    watt = len(lampeggi) / 1000.0
-   print watt
+   print(watt)
       #INIZIO
       #inizio = ora primo lampeggio con data=dataUltimoLampeggio
    inizio = lampeggi[0]
       #FINE
       #fine = ora dell'ultimo lampeggio
    fine = lampeggi[len(lampeggi)-1]
-   print inizio,fine
+   print(inizio,fine)
       #PICCO
       #picco_ora = ora primo lampeggio
    picco_ora = lampeggi[0]
@@ -406,23 +406,23 @@ def updateDatabase(filename = "fotovoltaico_parziale.db", parziale = True, apach
            ## quindi POTENZA [W] = 3600 Ws / TEMPO produzione 3600Ws [s]
    try:
       picco_watt = 3600.0 / timeDifference(lampeggi[1],lampeggi[0])
-   except ZeroDivisionError, e:
-      print "Skipping because time difference = 0:", e
+   except ZeroDivisionError as e:
+      print("Skipping because time difference = 0:", e)
       # for all entries - 1  perche' nel calcolo si usa il lampeggio successivo
    for i in range(len(lampeggi)-1):
        try:
          wattTemp = 3600 / timeDifference(lampeggi[i+1],lampeggi[i])
-       except ZeroDivisionError, e:
-         print "Skipping because time difference = 0:", e
+       except ZeroDivisionError as e:
+         print("Skipping because time difference = 0:", e)
        if (wattTemp > picco_watt):
          picco_watt = wattTemp
          picco_ora = lampeggi[i]
    values = [data,watt,inizio,fine,picco_ora,picco_watt]
-   print values
+   print(values)
    try:
       c.execute("INSERT INTO cumulativo VALUES(?,?,?,?,?,?)", values)
-   except sqlite3.OperationalError, exception:
-      print "Something went wrong, table does not exist:", exception
+   except sqlite3.OperationalError as exception:
+      print("Something went wrong, table does not exist:", exception)
 
    databaseConn.commit()
    databaseConn.close()
@@ -435,7 +435,7 @@ def istantaneo():
       os.chdir('Photoberry/databases')      
    else:
       # run setup
-      print "Something went wrong, ~/Photoberry/databases does not exist\nPlease run setup.py (for best results run it as user)"
+      print("Something went wrong, ~/Photoberry/databases does not exist\nPlease run setup.py (for best results run it as user)")
    databaseConn = sqlite3.connect("fotovoltaico.db")
    c = databaseConn.cursor()
    # ora ultimo e penultimo lampeggio

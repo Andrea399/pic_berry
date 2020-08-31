@@ -12,7 +12,7 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
@@ -32,9 +32,9 @@ try:
    #for row in devices:
    #   device = row[0]
             
-   print MyID
+   print(MyID)
    #print device
-   print devices
+   print(devices)
    '''
        ID = row[1]
        net = row[2]
@@ -66,7 +66,7 @@ try:
     # Now print fetched result
     #print "MyID1=%d,lname=%d,age=%d," % (MyID[0],MyID[1],MyID[2])
 except:
-   print "Error: unable to fecth data"
+   print("Error: unable to fecth data")
 
 # disconnect from server
 db.close()

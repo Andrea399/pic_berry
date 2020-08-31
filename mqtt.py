@@ -2,7 +2,7 @@ import paho.mqtt.client as mqtt
 from time import sleep
 # The callback for when the client receives a CONNACK response from the server.
 def on_connect(client, userdata, flags, rc):
-    print("Connected with result code "+str(rc))
+    print(("Connected with result code "+str(rc)))
 
     # Subscribing in on_connect() means that if we lose the connection and
     # reconnect then subscriptions will be renewed.
@@ -13,7 +13,7 @@ def on_connect(client, userdata, flags, rc):
     mqttclient.subscribe("pic_berry/presa1")
 # The callback for when a PUBLISH message is received from the server.
 def on_message(client, userdata, msg):
-    print(msg.topic+" "+str(msg.payload))
+    print((msg.topic+" "+str(msg.payload)))
 
 mqttclient = mqtt.Client()    
 mqttclient.username_pw_set("mqttuser", "serielmqtt")
@@ -32,7 +32,7 @@ mqttclient.connect("192.168.1.107", 1883, 60)
 mqttclient.loop_start()
 
 while True:
-    print "non ho ricevuto ancora niente"
+    print("non ho ricevuto ancora niente")
     a = mqttclient.publish("pic_berry/presa1/on/set", payload= "true", qos=0, retain=False)
     
     sleep (5)

@@ -12,7 +12,7 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
@@ -44,14 +44,14 @@ date = ora.date()
 time = ora.time()
 day = ora.day()
 
-print giorno
+print(giorno)
 
 giorno = time.strftime("%j")
-print type(giorno)
-print giorno
-print ora
-print date
-print time
+print(type(giorno))
+print(giorno)
+print(ora)
+print(date)
+print(time)
 '''
        ID = row[1]
        net = row[2]

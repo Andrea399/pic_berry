@@ -25,7 +25,7 @@ import PeB
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
@@ -62,7 +62,7 @@ def sinkPic(device): # ritorna la differenza di ora
    minuti = data.minute
    secondi = data.second   
    pack = ["S", giorno, ora, minuti,secondi,0,device] 
-   print pack
+   print(pack)
    PeB.rfmTX(*(pack+MyID))
    strRep = checkRX(True)
    return strRep
@@ -117,14 +117,14 @@ try:
    if (devices[0][0] == 'io'):
       MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
       
-      print MyID
+      print(MyID)
 except:
-   print "Error: unable to fecth data"
+   print("Error: unable to fecth data")
 db.close()
 
 initRadio()
 
-print istantRX(2)
+print(istantRX(2))
 '''
 dev1= list(devices[1][1:5])
 #confPic(dev1,2)

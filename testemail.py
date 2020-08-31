@@ -19,7 +19,7 @@ def SendMail(subject,text,text1):
     m['Subject'] = subject
     m['From'] = MyMail
     m['To'] = ToMail
-    print m
+    print(m)
     mail = smtplib.SMTP('smtp.gmail.com',587)
     mail.ehlo()
     mail.starttls()

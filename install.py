@@ -16,20 +16,20 @@ from shutil import copyfile  #for copying files
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 try:
     from Pic_Berry_C import *
 except:
-    print "File di configurazione mancante"
+    print("File di configurazione mancante")
 try:
    dbM = MySQLdb.connect(host="localhost",user="root",passwd='')
    cursoreM = dbM.cursor()
    cursoreM.execute("GRANT ALL ON pic_berry.* TO root@localhost IDENTIFIED BY '%s';" % (passMy)) 
-   print "SETTO password in MariaDB"
+   print("SETTO password in MariaDB")
    dbM.commit()
    dbM.close()
 except:
-   print " Passoword in MariaDB già Settata"
+   print(" Passoword in MariaDB già Settata")
    
 db = MySQLdb.connect(host="localhost",user="root",passwd=passMy)
 cursore = db.cursor()
@@ -44,7 +44,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `fotov` (
   `maxi` int(6) DEFAULT NULL,
   PRIMARY KEY (`id_pot`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `fotov_gg` (
   `id_gio` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -57,7 +57,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `fotov_gg` (
   `fine` time DEFAULT NULL,
   PRIMARY KEY (`id_gio`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `fotov_mm` (
   `id_mm` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -72,7 +72,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `fotov_mm` (
   `totale` bigint(20) unsigned DEFAULT NULL,
   PRIMARY KEY (`id_mm`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `fotov_ii` (
   `id_ist` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -82,7 +82,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `fotov_ii` (
   `watt_max` int(7) DEFAULT NULL,
   PRIMARY KEY (`id_ist`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `scambio` (
   `id_pot` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -92,7 +92,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `scambio` (
   `maxi` int(6) DEFAULT NULL,
   PRIMARY KEY (`id_pot`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `scambio_gg` (
   `id_gio` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -105,7 +105,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `scambio_gg` (
   `fine` time DEFAULT NULL,
   PRIMARY KEY (`id_gio`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `scambio_mm` (
   `id_mm` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -120,7 +120,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `scambio_mm` (
   `totale` bigint(20) unsigned DEFAULT NULL,
   PRIMARY KEY (`id_mm`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `scambio_ii` (
   `id_ist` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -132,7 +132,7 @@ sql = '''CREATE TABLE IF NOT EXISTS `scambio_ii` (
   `wattCons` int(6) DEFAULT NULL,
   PRIMARY KEY (`id_ist`)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = '''CREATE TABLE IF NOT EXISTS `devices` (
   `device` varchar(20),
@@ -148,29 +148,29 @@ sql = '''CREATE TABLE IF NOT EXISTS `devices` (
   `stato` varchar(10) DEFAULT NULL,
   `file` varchar(20)
 );'''
-print sql
+print(sql)
 cursore.execute(sql)
 sql = "SELECT * FROM devices WHERE adr = %d;" %(io)
 cursore.execute(sql)
 results = cursore.fetchone()
 #print results
 if results:
-   print " DISPOSITIVO NON CONFIGURATO !!!!!"
-   print "Indirizzo gia' usato"
+   print(" DISPOSITIVO NON CONFIGURATO !!!!!")
+   print("Indirizzo gia' usato")
 else:
    sql = "INSERT INTO devices(device,adr,net,pwd) values ('io', %d, %d, %d);" % (io, net, pwd)
-   print sql
+   print(sql)
    cursore.execute(sql)
 sql = "SELECT * FROM devices WHERE adr = %d;" %(2)
 cursore.execute(sql)
 results = cursore.fetchone()
 #print results
 if results:
-   print " DISPOSITIVO NON CONFIGURATO !!!!!"
-   print "Indirizzo gia' usato"
+   print(" DISPOSITIVO NON CONFIGURATO !!!!!")
+   print("Indirizzo gia' usato")
 else:
    sql = "INSERT INTO devices(device,adr,net,pwd,config,config1,config2,strconf) values ('fotov', %d, %d, %d, %d, %d, %d, 'SGI');" % (2, net, pwd, 2,0,0) #2 è fotov, 2 è cripta messaggi
-   print sql
+   print(sql)
    cursore.execute(sql)
 
 sql = "SELECT * FROM devices WHERE adr = %d;" %(3)
@@ -178,12 +178,12 @@ cursore.execute(sql)
 results = cursore.fetchone()
 #print results
 if results:
-   print " DISPOSITIVO NON CONFIGURATO !!!!!"
-   print "Indirizzo gia' usato"
+   print(" DISPOSITIVO NON CONFIGURATO !!!!!")
+   print("Indirizzo gia' usato")
 else:
    sql = "INSERT INTO devices(device,adr,net,pwd,config,config1,config2,strconf) values ('scambio', %d, %d, %d, %d, %d, %d, 'SGI');" % (3, net, pwd, 7, alert, Salert) # 3 è scambio, 7 scambio(TA)+ cripta messaggi + alert 
-   print sql
+   print(sql)
    cursore.execute(sql) 
 db.commit()
 db.close()
-print "Configurazione archivi terminata"
+print("Configurazione archivi terminata")

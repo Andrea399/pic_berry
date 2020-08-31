@@ -84,7 +84,7 @@ def update(dev):
       else:
          fine = risp[0]          
       MySql= "INSERT INTO %s (giorno, watt, maxi, max5, max5_time, inizio, fine ) values ('%s', %d, %d, %d, '%s', '%s', '%s')" %(dev_gg, giornoReg, watt, massimo, watt5M, ora_massimo5, inizio, fine)
-      print MySql
+      print(MySql)
       cursore.execute(MySql)
       giornoReg = giornoReg+ relativedelta(days=1)   
 
@@ -159,7 +159,7 @@ def update_m(dev):
 
       dayToReg = str(giornoLast - relativedelta(days=1))
       MySql= "INSERT INTO %s (giorno, watt, prod_max_data, prod_max, watt_max_data, watt_max, watt_max5_data, watt_max5, totale ) values ('%s', %d, '%s', %d, '%s', %d, '%s', %d, %d)" %(dev_mm, dayToReg, watt, max_gg_D, max_gg, max_D, massimo, max5_D, max5, tot)
-      print MySql
+      print(MySql)
       cursore.execute(MySql)
       giornoLast = giornoLast + relativedelta(months=1)
       giornoReg = giornoReg+ relativedelta(months=1)   

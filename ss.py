@@ -1,9 +1,9 @@
-import SocketServer
+import socketserver
 from threading import Thread
 import time
 import smtplib
 
-class MyTCPHandler(SocketServer.BaseRequestHandler):
+class MyTCPHandler(socketserver.BaseRequestHandler):
     """
     The RequestHandler class for our server.
 
@@ -16,8 +16,8 @@ class MyTCPHandler(SocketServer.BaseRequestHandler):
         global a
         # self.request is the TCP socket connected to the client
         self.data = self.request.recv(1024).strip()
-        print "{} wrote:".format(self.client_address[0])
-        print self.data
+        print("{} wrote:".format(self.client_address[0]))
+        print(self.data)
         a=1
         # just send back the same data, but upper-cased
         self.request.sendall(self.data.upper())
@@ -40,9 +40,9 @@ def sendMail():
     try:
        smtpObj = smtplib.SMTP('127.0.0.1') #localhost')
        smtpObj.sendmail(sender, receivers, message)         
-       print "Successfully sent email"
+       print("Successfully sent email")
     except SMTPException:
-       print "Error: unable to send email"
+       print("Error: unable to send email")
 
 def serverPHP():
     
@@ -52,7 +52,7 @@ def serverPHP():
 try:
     # PER SOCKET php
     HOST, PORT = "localhost", 9999
-    server = SocketServer.TCPServer((HOST, PORT), MyTCPHandler)
+    server = socketserver.TCPServer((HOST, PORT), MyTCPHandler)
 
     if __name__ == "__main__":
         
@@ -61,16 +61,16 @@ try:
         threadPHP.start()
         #server.serve_forever()
         while True:
-            print "Ci Sono"
+            print("Ci Sono")
             if a == 1:
-                print "Arrivato a "
+                print("Arrivato a ")
                 sendMail()
                 a = 0
             time.sleep(3)
 except KeyboardInterrupt:
-      print "keyboard interrupt"
+      print("keyboard interrupt")
       #GPIO.cleanup()
       server.shutdown()
       #threadPHP.exit()      
-      print "Chiuso Server"
+      print("Chiuso Server")
             

@@ -35,16 +35,16 @@ try:
    endingDate = date.today()
    condition = "DATE(giorno) BETWEEN '"+startingDate.isoformat()+"' AND '"+endingDate.isoformat()+"'"
    subprocess.call('''mysqldump --single-transaction -h '''+ip+''' -u '''+username+''' -p'''+passwd+''' -n -t -w"'''+condition+'''" fotov giornaliero > giornalieroBackup.sql''',shell=True)
-   print "finito giornaliero"
+   print("finito giornaliero")
    subprocess.call('''mysqldump --single-transaction -h '''+ip+''' -u '''+username+''' -p'''+passwd+''' -n -t -w"'''+condition+'''" fotov potenza > potenzaBackup.sql''',shell=True)
-   print "finito potenza"
+   print("finito potenza")
    
 except IOError:
-   print "First run"
+   print("First run")
    subprocess.call("mysqldump --single-transaction -h "+ip+" -u "+username+" -p"+passwd+" fotov giornaliero > giornalieroBackup.sql",shell=True)
-   print "finito giornaliero"
+   print("finito giornaliero")
    subprocess.call("mysqldump --single-transaction -h "+ip+" -u "+username+" -p"+passwd+" fotov potenza > potenzaBackup.sql",shell=True)
-   print "finito potenza"
+   print("finito potenza")
 
 fp = open("lastBackupDate","w")
 fp.write(date.today().isoformat())

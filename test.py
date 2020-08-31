@@ -19,7 +19,7 @@ import PeB
 try:
    import RPi.GPIO as GPIO
 except:
-   print "No root privileges.\nSkipping RPi.GPIO import"
+   print("No root privileges.\nSkipping RPi.GPIO import")
 
 HOME = "/home/pi"
 passMy = "mckacu01"
@@ -56,16 +56,16 @@ try:
    cursore.execute(sql)
    devices = list(cursore.fetchall()) #attenzione è diventata una lista di tuple
    if (devices[0][0] == 'io'):
-      print type(devices)
-      print type(devices)
-      print type(devices)
-      print type(devices)
-      print type(devices[2])
+      print(type(devices))
+      print(type(devices))
+      print(type(devices))
+      print(type(devices))
+      print(type(devices[2]))
       MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
       
-      print MyID
+      print(MyID)
 except:
-   print "Error: unable to fecth data"
+   print("Error: unable to fecth data")
 db.close()
 
 
@@ -83,11 +83,11 @@ db.close()
 #pack1 = ["S",356,7,8,8," ",2,1,7,8,]
 pack1 = ["I",356,7,8,8," ",2,]
 pack = pack1+MyID
-print pack
+print(pack)
 
 initRadio()
 
-print istantRX(2)
+print(istantRX(2))
 #string= strarray[0]+chr(56)+chr(57)+chr(57)+chr(58)
 #string= strarray[0]+chr(56)+chr(57)+chr(57)+chr(58)
 #PeB.rfmTX("S",356,7,8,8," ",1,2,7,8)
