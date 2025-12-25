@@ -3,7 +3,7 @@
 from Pic_Berry_C import *
 inizio = eval(input("Da dove inizio: "))
 inizio = eval(input("fino a : "))
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
 cursore = db.cursor()
 
 

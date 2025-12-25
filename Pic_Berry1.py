@@ -133,7 +133,7 @@ def ReqPicS(device): # stop invio 1 solo richiesta watt successivi
     return 
 def reqData(dev):
     esito = False 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     watt = ReqPic(dev)
     wacount = 0
@@ -212,7 +212,7 @@ if __name__ == "__main__":
         threadPHP = Thread(target=serverPHP)
         threadPHP.start()        
         '''
-        db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+        db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
         cursore = db.cursor()
         sql = "SELECT * FROM devices;" 
         try:   

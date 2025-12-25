@@ -1,5 +1,6 @@
 # -*- coding: cp1252 -*-
 HOME = "/home/pi/PeB"
+dbUser= "picberry"
 passMy = "Mysqlpass"   # la passoword per MySql 
 Fistant ="/var/www/istant.txt"
 MyMail = 'pimail@gmail.com' # un' eventuale email configurata per il raspberry

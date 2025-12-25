@@ -1,5 +1,6 @@
-#!/usr/bin/env python
-# -*- coding: cp1252 -*-
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+
 """
 da fare : togliere trace o ridurre
 struttura risposte:
@@ -143,7 +144,7 @@ class MyTCPHandler(socketserver.BaseRequestHandler):
                     risposta = istantaneo()
                 elif richiesta[0]== "accendi" or richiesta[0] == "spegni":                
                                    
-                    risposta = inviaComando(richiesta[0],richiesta[1]) # richiesta 1 è il nome del device !!!
+                    risposta = inviaComando(richiesta[0],richiesta[1]) # richiesta 1 Ã¨ il nome del device !!!
                     
                 elif richiesta[0]== "stato":
                     risposta = leggiStato(richiesta[0], richiesta[1])
@@ -166,7 +167,7 @@ class MyTCPHandler(socketserver.BaseRequestHandler):
             #print reqData(dev1) #aggiornare tutti non solo dev1
         enInt("abilita interrupt","da websocket")
             
-            #PeB.rfmEn()    # ripristino la ricezione 2016 altrimenti non riceve più
+            #PeB.rfmEn()    # ripristino la ricezione 2016 altrimenti non riceve piÃ¹
             #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# 2016
             #enEvent = True
             #GPIOLock.release()        
@@ -189,7 +190,7 @@ def enInt(subject="Abilita interrupt",text=":)"):
         return False
     try:
         enEvent = False
-        GPIOLock.acquire() #forse devo toglierlo perchè il lock ce lo ho già da interrupt disabilitato
+        GPIOLock.acquire() #forse devo toglierlo perchÃ¨ il lock ce lo ho giÃ  da interrupt disabilitato
         # sleep(.1) #tolto 11/01/17
         '''
         timeout = 0
@@ -204,7 +205,7 @@ def enInt(subject="Abilita interrupt",text=":)"):
         '''
         PeB.rfmEn()
         #enEvent = True
-        GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è (legge solo le discese e non lo stato se era gia basso)
+        GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'Ã¨ (legge solo le discese e non lo stato se era gia basso)
         enEvent = True
         
         trace("interrupt acceso",text)
@@ -353,7 +354,7 @@ def istantaneo():
     
     return stringaI.ljust(40)
 
-def inviaComando(richiesta, ndev):    #ndev è il nome del device
+def inviaComando(richiesta, ndev):    #ndev Ã¨ il nome del device
     for nd in devices:
         #print nd
         if nd[0] == ndev and nd[9].find('C') != -1:
@@ -395,7 +396,7 @@ def inviaComando(richiesta, ndev):    #ndev è il nome del device
     print(stringaRisp)             
     return stringaRisp.ljust(40)
 
-def salvaStato(risp):    # risp è la stringa arrivata da pic
+def salvaStato(risp):    # risp Ã¨ la stringa arrivata da pic
     global devices
     print(risp)
     for d in devices:
@@ -405,7 +406,7 @@ def salvaStato(risp):    # risp è la stringa arrivata da pic
             else:
                 mqttclient.publish(mqttPrefix + d[0]+"/on", payload= "false", qos=0, retain=False)
                 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     if (risp[1]==1 and risp[2]==1): # risp[0] == "g" or risp[0] == "n":
         sql = "UPDATE devices SET stato = '%s' WHERE adr = '%s';" % ('g', risp[6])
@@ -504,7 +505,7 @@ def ReqPic1(device,waRic): # richiesta watt successivi
            break
     return strRep
 
-def ReqPicS(device): # invio 1 per risponrere alla 'o' e poi fino a che non mi risponde con la 'i', così sono sicuro che è uscito dall'invio dei watt
+def ReqPicS(device): # invio 1 per risponrere alla 'o' e poi fino a che non mi risponde con la 'i', cosÃ¬ sono sicuro che Ã¨ uscito dall'invio dei watt
     pack = ["O", 0, 0, 0, 0, 0,device[1],MyID[0],MyID[1],MyID[2]]
     for i in range(10):
         PeB.rfmTX(*(pack))
@@ -516,7 +517,7 @@ def ReqPicS(device): # invio 1 per risponrere alla 'o' e poi fino a che non mi r
 def reqData(dev):
     trace("Agg.",str(dev[0]))  #registro log collegamenti 
     esito = False 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     watt = ReqPic(dev)
     wacount = 0
@@ -566,7 +567,7 @@ def reqData(dev):
                 
         db.commit()
         if watt != None and watt[0] =='o':
-            if watt[5] > 0:  # e solo watt del giorno, confrontare con campo già inserito e se sup aggiornare
+            if watt[5] > 0:  # e solo watt del giorno, confrontare con campo giÃ  inserito e se sup aggiornare
                 sql = "SELECT id_pot, maxi FROM %s WHERE id_pot = (SELECT MAX(id_pot) FROM %s);" % (dev[0],dev[0]) 
                 #sql = "SELECT MAX(id_pot), giorno, maxi FROM %s;" % (dev[0])
                 cursore.execute(sql)
@@ -654,7 +655,7 @@ def leggiReq(bit):
 
     #sleep(5) # tolto 20 ottobre
     
-    #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
+    #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'Ã¨
     #enEvent = True           
     print('esco da interrupt, abilita di nuovo evento')
     enEvent = True
@@ -663,7 +664,7 @@ def leggiReq(bit):
 def update(dev):   
    dev_gg = dev+"_gg"
    
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql= "SELECT MAX(giorno) FROM %s;" %(dev_gg)
    cursore.execute(MySql)   
@@ -726,7 +727,7 @@ def update(dev):
       print(MySql)
       print(type(dev_gg))
       print(type(giornoReg))
-      print(type(watt))  #questo è errato
+      print(type(watt))  #questo Ã¨ errato
       print(type(massimo))
       print(type(watt5M))
       print(type(ora_massimo5))
@@ -745,7 +746,7 @@ def update_m(dev):
    #dev = "fotov"  #rimuovere questa riga !!!!!!!!!!!!!
    dev_gg = dev+"_gg"
    dev_mm = dev+"_mm"
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql = "SELECT giorno FROM %s WHERE id_mm =(SELECT MAX(id_mm) FROM %s);" %(dev_mm,dev_mm)
 
@@ -834,14 +835,14 @@ def trace(funzione="vuota", esito="Vuoto"):
 
 def loadDevices():
     global devices
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     sql = "SELECT * FROM devices;" 
     try:   
         cursore.execute(sql)
-        devices = list(cursore.fetchall()) #attenzione è diventata una lista di tuple
+        devices = list(cursore.fetchall()) #attenzione Ã¨ diventata una lista di tuple
         if (devices[0][0] == 'io'):
-            MyID= list(devices[0][1:4]) #mi serve lista perchè tuple non le concateno
+            MyID= list(devices[0][1:4]) #mi serve lista perchÃ¨ tuple non le concateno
             #print MyID
     except:
         print("Error unable to fecth data")
@@ -875,14 +876,14 @@ if __name__ == "__main__":
         server = socketserver.TCPServer((HOST, PORT), MyTCPHandler)        
         threadPHP = threading.Thread(target=serverPHP)
         threadPHP.start()        
-        db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+        db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
         cursore = db.cursor()
         sql = "SELECT * FROM devices;" 
         try:   
             cursore.execute(sql)
-            devices = list(cursore.fetchall()) #attenzione è diventata una lista di tuple
+            devices = list(cursore.fetchall()) #attenzione Ã¨ diventata una lista di tuple
             if (devices[0][0] == 'io'):
-                MyID= list(devices[0][1:4])    #mi serve lista perchè tuple non le concateno
+                MyID= list(devices[0][1:4])    #mi serve lista perchÃ¨ tuple non le concateno
                 print(MyID)
         except:
             print("Error unable to fecth data")
@@ -925,7 +926,7 @@ if __name__ == "__main__":
         
         #PeB.rfmEn()
         
-        #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
+        #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'Ã¨
 
 
 
@@ -968,7 +969,7 @@ if __name__ == "__main__":
                 #GPIOLock.acquire()
                 #PeB.rfmEn()
                 #try:
-                #    GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
+                #    GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'Ã¨
                 #except RuntimeError:
                 #    print "ERA GIA ATTIVATO L'INTERRUPT" #se in log non trovo mai questo eliminare il try-except
                 #    trace("dentro while Principale:","Errore Interrupt gia attivato")
@@ -999,7 +1000,7 @@ if __name__ == "__main__":
                 enInt("Ablito interrupt","nel while principale")
             else:
                 
-                trace("NON RIESCO A DISABILITARE INTERRUPT","Riprovo più tardi")
+                trace("NON RIESCO A DISABILITARE INTERRUPT","Riprovo piÃ¹ tardi")
                 
 
             #GPIOLock.release()

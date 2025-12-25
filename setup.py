@@ -10,17 +10,18 @@
  *  python setup.py bdist_dumb  usare questo per inviare solo necessario (trovo in dist)
  *
 '''     
-from distutils.core import setup, Extension
+from setuptools import setup, Extension
 
-module1 = Extension('PeB',
-    sources=['PeBmodule.c'],
-    include_dirs=['/usr/local/include'],
-    libraries=['bcm2835'])
-    #extra_compile_args=['-std=gnu99']    ) # rimettere commento 
-    
-setup (name = 'PeB',
-	version = '1.0',
-	description= 'Pic & Berry',
-	author='Andrea Sant',
-	url='http://www.serielsrl.it',
-	ext_modules=[module1])
+# Definiamo i due moduli
+modules = [
+    Extension('PeB', sources=['PeBmodule.c'], libraries=['bcm2835']),
+    Extension('spidev', sources=['spidev_module.c'])
+]
+
+setup(
+    name='PeB_Project',
+    version='3.0',
+    description='Interfaccia SPI per Raspberry Pi su Trixie',
+    author='Andrea Sant',
+    ext_modules=modules,
+)
