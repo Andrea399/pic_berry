@@ -444,7 +444,7 @@ def leggiStato(richiesta, ndev):     # valido solo per chiamate html
 
 
 def istantRX(device):  #device solo numero device
-    pack = ["I",0,0,0,0,0,device[1],MyID[0],MyID[1],MyID[2]]
+    pack = ['I',0,0,0,0,0,device[1],MyID[0],MyID[1],MyID[2]]
     PeB.rfmTX(*(pack))
     strRep = checkRX(True,device[1])
     return strRep
@@ -458,13 +458,13 @@ def comandoTX(device,comando):  #device solo numero device
 
 
 def confPic(device,deviceOld): # device tutti i numeri ID e conf, device old solo indirizzo vecchio 
-    pack = ["C"] + device[1:5] +[0,deviceOld,MyID[0],MyID[1],MyID[2]]   
+    pack = ['C'] + device[1:5] +[0,deviceOld,MyID[0],MyID[1],MyID[2]]
     PeB.rfmTX(*(pack))
     strRep = checkRX(True,device[1])
     return strRep
 
 def confPicW(device): # invio config, alertSet, AlertRet, 0,0 
-    pack = ["D"] + device[4:7] +[0,0,device[1],MyID[0],MyID[1],MyID[2]]   
+    pack = ['D'] + device[4:7] +[0,0,device[1],MyID[0],MyID[1],MyID[2]]
     print(pack)
     PeB.rfmTX(*(pack))
     strRep = checkRX(True,device[1])
@@ -477,7 +477,7 @@ def sincPic(device): # ritorna la differenza di ora
         ora = data.hour
         minuti = data.minute
         secondi = data.second
-        pack = ["S",giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2]] 
+        pack = ['S',giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2]]
         print(pack)
         #PeB.rfmTX(giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2])
         PeB.rfmTX(*(pack))
@@ -488,7 +488,7 @@ def sincPic(device): # ritorna la differenza di ora
     return strRep
 
 def ReqPic(device): # richiesta watt
-    pack = ["R", 0, 0, 0, 0, 0,device[1],MyID[0],MyID[1],MyID[2]]
+    pack = ['R', 0, 0, 0, 0, 0,device[1],MyID[0],MyID[1],MyID[2]]
     for i in range(10):
         PeB.rfmTX(*(pack))
         strRep = checkRX(True,device[1])
@@ -497,7 +497,7 @@ def ReqPic(device): # richiesta watt
     return strRep
 
 def ReqPic1(device,waRic): # richiesta watt successivi
-    pack = ["A", 0, 0, 0, 0, waRic,device[1],MyID[0],MyID[1],MyID[2]]
+    pack = ['A', 0, 0, 0, 0, waRic,device[1],MyID[0],MyID[1],MyID[2]]
     for i in range(10):
         PeB.rfmTX(*(pack))
         strRep = checkRX(True,device[1])
@@ -506,7 +506,7 @@ def ReqPic1(device,waRic): # richiesta watt successivi
     return strRep
 
 def ReqPicS(device): # invio 1 per risponrere alla 'o' e poi fino a che non mi risponde con la 'i', così sono sicuro che è uscito dall'invio dei watt
-    pack = ["O", 0, 0, 0, 0, 0,device[1],MyID[0],MyID[1],MyID[2]]
+    pack = ['O', 0, 0, 0, 0, 0,device[1],MyID[0],MyID[1],MyID[2]]
     for i in range(10):
         PeB.rfmTX(*(pack))
         strRep = checkRX(True,device[1])  
@@ -614,13 +614,13 @@ def leggiReq(bit):
     #sleep(.5)
     #se mi blocco qui, incasino il PIC ATTENZIONE !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
     if strRep !=None and strRep[0] == 'b':
-        pack = ["B",0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
+        pack = ['B',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
         PeB.rfmTX(*(pack))
         trace("LeggiReq",str(strRep))        
         if enEmail == True:
             sendMail("ALERT da PiC & Berry","RISCHIO DISTACCO CORRENTE \nPotenza watt:",str(strRep[1]))
     elif strRep !=None and strRep[0] == 'f':
-        pack = ["F",0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
+        pack = ['F',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
         PeB.rfmTX(*(pack))
         trace("LeggiReq",str(strRep))        
         if enEmail == True:
@@ -645,7 +645,7 @@ def leggiReq(bit):
         trace("LeggiReq1",str(strRep))
        
     elif strRep !=None and strRep[0] == 'k':
-        pack = ["K",0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
+        pack = ['K',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
         PeB.rfmTX(*(pack))
         salvaStato(strRep)
         trace("LeggiReq1",str(strRep))

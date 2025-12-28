@@ -157,7 +157,7 @@ def ReqPicS(device): # stop invio 1 solo richiesta watt successivi
 
 
 
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
 cursore = db.cursor()
 sql = "SELECT * FROM devices;" 
 try:   
@@ -190,12 +190,12 @@ while True:
         devMod1 = int(input( "\nadr: " + str(devToConf[1]) +" diventa: ") or devToConf[1])    
         devMod2 = int(input( "\nnet: " + str(devToConf[2])+" diventa: ") or devToConf[2])    
         devMod3 = int(input( "\npwd: " + str(devToConf[3])+" diventa: ")  or devToConf[3])  
-        devMod4 = int(input( "\nconfig: " + str(devToConf[4]) +" diventa: ")  or devToConf[4])    
-        devMod5 = int(input( "\nconfig1: " + str(devToConf[5]) +" diventa: ") or devToConf[5])    
-        devMod6 = int(input( "\nconfig2: " + str(devToConf[6]) +" diventa: ")  or devToConf[6])    
+        devMod4 = int(input( "\nconfig: " + str(devToConf[4]) +" diventa: ")  or devToConf[4])
+        devMod5 = int(input( "\nconfig1: " + str(devToConf[5]) +" diventa: ") or devToConf[5])
+        devMod6 = int(input( "\nconfig2: " + str(devToConf[6]) +" diventa: ")  or devToConf[6])
         #devMod7 = int(raw_input( "\nconfig3: " + str(devToConf[7]) +" diventa: ") or devToConf[7])    
         #devMod8 = int(raw_input( "\nconfig4: " + str(devToConf[8]) +" diventa: ") or devToConf[8])    
-        devMod9 = input( "\nstrconf: " + devToConf[9] +" diventa: ") or devToConf[9]
+        devMod9 = input( f"\nstrconf: {devToConf[9]} diventa: ") or devToConf[9]
         print("\n")
         sql = "UPDATE devices SET device = '%s', adr = %d, net = %d, pwd = %d, config =%d, config1 = %d, config2= %d, strconf='%s' WHERE adr = '%s';" % (devMod0,devMod1,devMod2,devMod3,devMod4,devMod5,devMod6,devMod9, devToConf[1])
         #print sql
