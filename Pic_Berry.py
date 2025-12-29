@@ -31,7 +31,8 @@ from email.mime.text import MIMEText #cancellare mime che fa casini #su linux sm
 
 import PeB
 try:
-    import RPi.GPIO as GPIO
+    # import RPi.GPIO as GPIO
+    from gpiozero import DigitalInputDevice
 except:
     print("No root privileges.\nSkipping RPi.GPIO import")
 try:
@@ -47,30 +48,35 @@ except:
 
 MyID = []  # inizializzato cosi non da errore su thread definire global dove la voglio usare !!!
 devices = [] # usare global dove la voglio usare !!!
-GPIO.setmode(GPIO.BOARD)
-GPIO.setup(15, GPIO.IN) # ingresso interrupt rfm12b
+#GPIO.setmode(GPIO.BOARD)
+#2025 GPIO.setup(15, GPIO.IN) # ingresso interrupt rfm12b
+try:
+    rfm_irq = DigitalInputDevice(22, pull_up=True, bounce_time=0.02)
+except Exception as e:
+    print(f"Errore inizializzazione Hardware: {e}")
+
+
 #enEvent = False
 GPIOLock= threading.Lock()
 logLock= threading.Lock()
 # EventLock= threading.Lock()  # mettere il lock agli eventi dappertutto se non trovo niente di meglio 
 
-def on_connect_mqtt(client, userdata, flags, rc):
-    print(("Connected with result code "+str(rc)))
+def on_connect_mqtt(client, userdata, flags, reason_code, properties):
+    print("Connected with result code ", reason_code)
 
     # Subscribing in on_connect() means that if we lose the connection and
     # reconnect then subscriptions will be renewed.
     #client.subscribe("$SYS/#")
-    mqttclient.subscribe(mqttPrefix+"istantaneo/on/set")
+    client.subscribe(mqttPrefix+"istantaneo/on/set")
     print("REGISTRATO COME: istantaneo/on/set")
     for d in devices:
-        if d[9] != None and d[9].find('C') != -1:
-            
-            mqttclient.subscribe(mqttPrefix+d[0]+"/on/set")
-            print("REGISTRATO COME: " + mqttPrefix +d[0]+"/on/set")
+        if d[9] is not None and 'C' in d[9]:
+            client.subscribe(mqttPrefix + d[0] + "/on/set")
+            print("REGISTRATO COME:", mqttPrefix + d[0] + "/on/set")
 
-    
 def on_message_mqtt(client, userdata, msg):
-    print((msg.topic+" "+str(msg.payload)))
+    payload_str = msg.payload.decode("utf-8")
+
     if disInt("Disabilita interrupt","da mqtt"):
         try:
             if msg.topic[10:-7] == "istantaneo":  # risponde a qualsiasi cosa !!!
@@ -89,7 +95,7 @@ def on_message_mqtt(client, userdata, msg):
                 risposta = risposta + str(consumo)                 
                 mqttclient.publish(mqttPrefix +"istantaneo/on", payload= risposta , qos=0, retain=False)
             else:
-                risposta = inviaComando(msg.payload,msg.topic[10:-7])
+                risposta = inviaComando(payload_str,msg.topic[10:-7])
         except IndexError:
             print("Comando mqtt errato")
             risposta = " 0 0 0 0 0 0 0 0 "
@@ -178,7 +184,7 @@ class MyTCPHandler(socketserver.BaseRequestHandler):
             #print "Riaccendo interrupt"
         self.request.sendall(risposta)
         return
-
+"""
 def enInt(subject="Abilita interrupt",text=":)"):
     global enEvent
     timeout = 0
@@ -215,7 +221,37 @@ def enInt(subject="Abilita interrupt",text=":)"):
         enEvent = False
     GPIOLock.release()
     return True
+"""
 
+
+def enInt(subject="Abilita interrupt", text=":)"):
+    global enEvent
+    try:
+        # Invece di GPIO.add_event_detect, assegniamo la funzione alla proprietà 'when_activated'
+        # Nota: usiamo 'when_activated' perché con pull_up=True, la caduta a GND attiva il device
+        rfm_irq.when_activated = leggiReq
+
+        PeB.rfmEn()  # Mantieni il reset del chip tramite il tuo modulo PeB
+        enEvent = True
+        trace("interrupt acceso", text)
+    except Exception as e:
+        trace("ERRORE ABILITAZIONE", str(e))
+        enEvent = False
+    return True
+
+def disInt(subject="Disabilita interrupt", text=":)"):
+    global enEvent
+    try:
+        rfm_irq.when_activated = None # Rimuove la callback in modo pulito
+        enEvent = False
+        trace("interrupt spento", text)
+    except Exception as e:
+        trace("ERRORE DISABILITAZIONE", str(e))
+    return True
+
+
+
+"""
 def disInt(subject="Disabilita interrupt",text=":)"):
     global enEvent
     timeout = 0
@@ -240,7 +276,7 @@ def disInt(subject="Disabilita interrupt",text=":)"):
         trace("ERRORE DISABILITANDO INTERRUPT",text)   
     GPIOLock.release()
     return True  
-
+"""
  
 def sendMail1(subject="ALERT da PiC & Berry",text=":)",text1="?"): #da cancellare MIMEText fa casini
     global MyMail
@@ -355,6 +391,9 @@ def istantaneo():
     return stringaI.ljust(40)
 
 def inviaComando(richiesta, ndev):    #ndev è il nome del device
+    print(richiesta)
+    print(ndev)
+
     for nd in devices:
         #print nd
         if nd[0] == ndev and nd[9].find('C') != -1:
@@ -935,7 +974,8 @@ if __name__ == "__main__":
         #GPIOLock.acquire()
         if mqttEn:
             try:
-                mqttclient = mqtt.Client()    
+                #mqttclient = mqtt.Client()
+                mqttclient = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
                 mqttclient.username_pw_set(mqttUser, mqttPw)
                 mqttclient.on_connect = on_connect_mqtt
                 mqttclient.on_message = on_message_mqtt
@@ -1008,10 +1048,11 @@ if __name__ == "__main__":
 
         server.shutdown() # messo per chiudere il server quando esco !!!! togliere in produzione
         GPIO.cleanup()
+        rfm_irq.close()
     except KeyboardInterrupt:
         print("keyboard interrupt")
         #GPIO.cleanup()
         server.shutdown()
         #threadPHP.stop() # spengo soket PHP         
-        GPIO.cleanup()
+        rfm_irq.close()
     
