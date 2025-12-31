@@ -28,6 +28,14 @@
 #include <stdint.h>
 #include <sys/time.h>
 
+#include <pthread.h>
+
+// Variabili per la sincronizzazione
+pthread_t rf12_thread;
+pthread_mutex_t spi_mutex = PTHREAD_MUTEX_INITIALIZER;
+unsigned char shared_rx_buffer[16]; // Buffer per i dati ricevuti
+int new_data_flag = 0;              // 1 se c'è un nuovo pacchetto
+
 //char MyID[4];
 /*unsigned char rfm12_str[16]= "               ";
 
@@ -39,7 +47,198 @@ signed int d4;
 signed char c2;
 */
 FILE *fp;
+void* rfm12_interrupt_thread(void* arg) {
+    unsigned char resdata[16];
+    short crc;
+    unsigned int crcmask = 0x99; // Lo stesso che usi in receive_data
 
+    while(1) {
+        if (bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+
+            pthread_mutex_lock(&spi_mutex);
+
+            // 1. Reset interrupt hardware
+            rf12_xfer(0x0000);
+
+            // 2. Lettura dei 16 byte (Logica interna di rf12_rxdata)
+            for (int i = 0; i < 16; i++) {
+                resdata[i] = (unsigned char)rf12_xfer(0xB000);
+            }
+
+            // 3. Calcolo CRC (Esattamente come facevi in receive_data)
+            crc = 0;
+            for(int i = 0; i < 15; i++) { // data_len è 15, l'ultimo è il CRC
+                crc = calc_crc(crc, resdata[i], crcmask);
+            }
+
+            // 4. Controllo integrità
+            if (crc == resdata[15]) {
+                // 5. DECRIPTAZIONE (La tua formula specifica)
+                unsigned char rand_val = resdata[14]; // Sdata[RAND]
+
+                for(int i = 0; i < 15; i++) {
+                    if (i < 1 || i > 8) {
+                        resdata[i] = (unsigned char)(resdata[i] - (rand_val / 2));
+                    }
+                }
+
+                // 6. Copia nel buffer condiviso per Python
+                memcpy(shared_rx_buffer, resdata, 16);
+                new_data_flag = 1;
+            } else {
+                // Se il CRC fallisce, ignoriamo il pacchetto (spazzatura radio)
+                // printf("Ricevuto pacchetto ma CRC fallito\n");
+            }
+
+            // 7. Reset FIFO (Sempre necessario per l'RFM12B)
+            rf12_xfer(0xCA81);
+            rf12_xfer(0xCA83);
+
+            pthread_mutex_unlock(&spi_mutex);
+
+            // Attesa che il pin torni alto
+            while(bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+                usleep(100);
+            }
+        }
+        usleep(5000);
+    }
+    return NULL;
+}
+
+/*
+void* rfm12_interrupt_thread(void* arg) {
+    while(1) {
+        if (bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+
+            pthread_mutex_lock(&spi_mutex);
+
+            // 1. Reset interrupt hardware
+            rf12_xfer(0x0000);
+
+            // 2. Lettura dei 16 byte
+            unsigned char temp[16];
+            for (int i = 0; i < 16; i++) {
+                temp[i] = (unsigned char)(rf12_xfer(0xB000) & 0xFF);
+            }
+
+            // 3. Calcolo CRC per verificare l'integrità (opzionale ma consigliato)
+            short crc = 0;
+            unsigned int crcmask = 0x99;
+            for(int i = 0; i < 15; i++) {
+                crc = calc_crc(crc, temp[i], crcmask);
+            }
+
+            // Procediamo solo se il CRC coincide (il byte 15 è il CRC inviato)
+            if (crc == temp[15]) {
+
+                // 4. DECRIPTAZIONE con la tua formula: Sdata[i] - Sdata[RAND]/2
+                unsigned char rand_val = temp[14]; // RAND è in posizione 14
+
+                for (int i = 0; i < 15; i++) {
+                    if (i < 1 || i > 8) {
+                        // Usiamo la tua formula esatta
+                        temp[i] = (unsigned char)(temp[i] - (rand_val / 2));
+                    }
+                }
+
+                // 5. Copia nel buffer per Python
+                memcpy(shared_rx_buffer, temp, 16);
+                new_data_flag = 1;
+            }
+
+            // 6. Reset FIFO (fondamentale per non avere dati "slittati")
+            rf12_xfer(0xCA81);
+            rf12_xfer(0xCA83);
+
+            pthread_mutex_unlock(&spi_mutex);
+
+            // Attesa risalita pin nIRQ
+            while(bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+                usleep(100);
+            }
+        }
+        usleep(5000);
+    }
+    return NULL;
+}
+*/
+
+/*
+
+void* rfm12_interrupt_thread(void* arg) {
+    while(1) {
+        // Aspetta che il pin nIRQ (GPIO 22 / Pin 15) vada LOW
+        if (bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+
+            pthread_mutex_lock(&spi_mutex);
+
+            // 1. Leggi il registro di stato per resettare l'interrupt
+            unsigned int status = rf12_xfer(0x0000);
+
+
+            // 2. Lettura dei 16 byte nel buffer temporaneo
+            unsigned char temp_buffer[16];
+            for (int i = 0; i < 16; i++) {
+                temp_buffer[i] = (unsigned char)(rf12_xfer(0xB000) & 0xFF);
+            }
+
+            // 3. DECRIPTAZIONE
+            // Recuperiamo il valore RAND (che nel tuo protocollo è in Sdata[RAND])
+            // Assicurati che l'indice RAND (es. 14) sia definito correttamente
+            unsigned char rand_val = temp_buffer[RAND];
+
+            for (int i = 0; i < 16; i++) {
+                // Decriptiamo solo i byte che erano stati criptati in TX
+                // (logica: se i < 1 o i > 8)
+                if (i < 1 || i > 8) {
+                    temp_buffer[i] = (unsigned char)(temp_buffer[i] - rand_val);
+                }
+            }
+
+            // 4. Copia i dati decriptati nel buffer condiviso per Python
+            memcpy(shared_rx_buffer, temp_buffer, 16);
+            new_data_flag = 1;
+
+
+            // 5. Resetta il FIFO
+            rf12_xfer(0xCA81);
+            rf12_xfer(0xCA83);
+
+            pthread_mutex_unlock(&spi_mutex);
+
+            // Attendi che il pin torni alto (fine interrupt hardware)
+            while(bcm2835_gpio_lev(RPI_V2_GPIO_P1_15) == LOW) {
+                usleep(100);
+            }
+        }
+        usleep(5000); // 5ms di pausa per non sovraccaricare la CPU
+    }
+    return NULL;
+}// Avvia il thread (chiamalo una volta dopo rfm12b_initialize)
+*/
+static PyObject* Py_rfmStart(PyObject* self, PyObject* args) {
+    if (pthread_create(&rf12_thread, NULL, rfm12_interrupt_thread, NULL)) {
+        return Py_BuildValue("i", -1);
+    }
+    return Py_BuildValue("i", 0);
+}
+
+// Python chiama questa funzione nel loop principale per vedere se ci sono dati
+static PyObject* Py_rfmCheck(PyObject* self, PyObject* args) {
+    PyObject* result = Py_None;
+
+    pthread_mutex_lock(&spi_mutex);
+    if (new_data_flag) {
+        result = Py_BuildValue("y#", shared_rx_buffer, 16);
+        new_data_flag = 0; // Consumato
+    } else {
+        Py_INCREF(Py_None);
+    }
+    pthread_mutex_unlock(&spi_mutex);
+
+    return result;
+}
 
 unsigned int debugvalue; //  0x0000 read from RFM12
 
@@ -90,13 +289,20 @@ void rfm12b_reinitialize(void)
    * enables FIFO fill of rfm12b after synchron pattern reception,\n
    * receiver activated either since initialization or previous transmission event
    */
-void activate_receiver( void)
+void activate_receiver(void)
 {   // SANT AGGIUNGRE CONTROLLO (per pic, qui è gia in altra funzione)
     //rf12_xfer(0xca81); //B2.8 Fifo8 , Sync , !ff , Dr
+    pthread_mutex_lock(&spi_mutex);
     rf12_xfer(0xca83); //B2.8 Fifo8 , Sync , ff , Dr
+    waitms(2);
     rf12_xfer(0x82d9); //B2.3 er, ebb, !et, es, ex, !eb, !ew, dc apr2016
+    waitms(2);
     debugvalue = rf12_xfer(0x0000);
-    //debugRf(debugvalue, 1 );
+    if (debugvalue & 0x4000) {
+        rfm12b_reinitialize();
+    }
+    pthread_mutex_unlock(&spi_mutex); // AGGIUNGI QUESTO
+    Py_INCREF(Py_None);
     return;
 }
 
@@ -358,9 +564,9 @@ static PyObject* rfm12b_initialize (PyObject* self, PyObject *args)
     
     // vedere come fare a sbloccare modulo quando si pianta:
     // devo inviare 0x80d7, a67c,c647,94a4 di solito trovo il bit 8 (RSSI) alto dallo status register 0x0000 
-    //
-    //
-    //
+
+    // 1. Acquisizione del Lock per proteggere il bus SPI
+    pthread_mutex_lock(&spi_mutex);
     rf12_xfer(0x80d7); //80d8 B2.2 el , ef , 433band, 15.5pf (x1-x4 Crystal Load Capacitance [pF])   // utile per sbloccare Configuration Setting Command
     //rf12_xfer(0x82d9); //B2.3 er , ebb , !Et , Es , Ex , !eb , !ew , dc
     rf12_xfer(0x82d9); //B2.3 er , ebb , !Et , Es , Ex , !eb , !ew , !dc SANT 2016 // Power Management Command
@@ -379,7 +585,9 @@ static PyObject* rfm12b_initialize (PyObject* self, PyObject *args)
     rf12_xfer(0xe000); //B2.13 no wakeup
     rf12_xfer(0xc800); //B2.14 !en
     rf12_xfer(0xc0E0); //B2.15 10 MHz , 2.2V Schwellwert Low Battery Detector
-    rf12_xfer(0xca83);  // ENABLE FIFO 
+    rf12_xfer(0xca83);  // ENABLE FIFO
+    // 2. Rilascio del Lock
+    pthread_mutex_unlock(&spi_mutex);
     Py_INCREF(Py_None);
     return Py_None;
 
@@ -543,46 +751,108 @@ PyDoc_STRVAR(transmit_data_doc,
 	"rfmTX(String,To,From,Net,Pwd,)\n\n"
 	"Transmitt data ATTENZIONE HO INVERTITO FROM E TO PER PYTHON \n"
 	"\n");
+static PyObject* transmit_data(PyObject* self, PyObject *args)
+{
+    char crypt = 2;
+    unsigned char c1;
+    signed short int d1, d2, d3, d4;
+    unsigned char c2, To, From, Net, Pwd;
+    char Sdata[16];
+    unsigned int data_len = 15;
+    unsigned int crcmask = 0x99;
+    short crc = 0;
+    unsigned int i;
+    int f = 0;
 
+    // Oggetto da restituire a Python
+    PyObject* py_result = NULL;
+
+    // 1. Parsing degli argomenti (FUORI dal lock)
+    if (!PyArg_ParseTuple(args, "Chhhhbbbbb", &c1, &d1, &d2, &d3, &d4, &c2, &To, &From, &Net, &Pwd))
+    {
+        return NULL; // Se il parsing fallisce, usciamo subito (il lock non è ancora preso)
+    }
+
+    // 2. ACQUISIZIONE LOCK: Da qui in poi usiamo "goto cleanup" per uscire
+    pthread_mutex_lock(&spi_mutex);
+
+    // Preparazione pacchetto (Sdata)
+    Sdata[C1] = c1;
+    Sdata[D1] = d1 >> 8;
+    Sdata[2]  = d1;
+    Sdata[D2] = d2 >> 8;
+    Sdata[4]  = d2;
+    Sdata[D3] = d3 >> 8;
+    Sdata[6]  = d3;
+    Sdata[D4] = d4 >> 8;
+    Sdata[8]  = d4;
+    Sdata[9]  = c2;
+    Sdata[DEST] = To;
+    Sdata[TRAS] = From;
+    Sdata[NET]  = Net;
+    Sdata[PWD]  = Pwd;
+
+    if (crypt) {
+        Sdata[RAND] = (rand() % DIV);
+    } else {
+        Sdata[RAND] = 0;
+    }
+
+    // Debug opzionale (puoi rimuoverlo se rallenta)
+    printf("Prima di criptare: ");
+    for (f = 0; f < 16; f++) {
+        printf("-%x", (unsigned char)Sdata[f]);
+    }
+    printf("\n");
+
+    // Criptazione
+    for(i = 0; i < data_len; i++) {
+       if (i < 1 || i > 8) {
+          Sdata[i] = Sdata[i] + Sdata[RAND];
+       }
+    }
+
+    // Calcolo CRC
+    for(i = 0; i < data_len; i++) {
+        crc = calc_crc(crc, Sdata[i], crcmask);
+    }
+    Sdata[CRC] = (unsigned char) crc;
+
+    // 3. INVIO FISICO: rf12_txdata usa internamente bcm2835_spi_transfer
+    // Grazie al mutex, il thread di ricezione aspetterà che finiamo qui.
+    rf12_txdata(Sdata, 16);
+
+    // Prepariamo il ritorno di successo per Python
+    Py_INCREF(Py_None);
+    py_result = Py_None;
+
+   // 4. RILASCIO LOCK: Fondamentale per non bloccare il sistema
+    pthread_mutex_unlock(&spi_mutex);
+
+    return py_result;
+}
+
+
+
+
+
+/*
 static PyObject* transmit_data(PyObject* self, PyObject *args)
 //static PyObject* transmit_data(unsigned short tn, datapacket* toSend)
 {	char crypt =2;
 	unsigned char c1;
-	signed short int d1; // -32768 - 327687 range
-	signed short int d2;
-	signed short int d3;
-	signed short int d4;
-	unsigned char c2;
-	unsigned char To;
-	unsigned char From;
-	unsigned char Net;
-	unsigned char Pwd;
-    char Sdata[16];
-	//unsigned char* Sdata = (unsigned char *) malloc(sizeof(char)*16);
-	//datapacket* toSend;
+	signed short int d1, d2, d3, d4; // -32768 - 327687 range
+	unsigned char c2, To, From, Net, Pwd;
+	char Sdata[16];
+    unsigned int data_len= 15; //Len of string -crc
+    unsigned int crcmask = 0x99; //Polynom  CRC Polynom 1001 1001
 
-	//unsigned char Sdata[16];
-	//if (!PyArg_ParseTuple(args, "hhhhs", &msg))
 	if (!PyArg_ParseTuple(args, "Chhhhbbbbb", &c1,&d1,&d2,&d3,&d4,&c2,&To, &From, &Net, &Pwd ))
 	//if (!PyArg_ParseTuple(args, "hhhhhhhhh", &d1,&d2,&d3,&d4,&c2,&To, &From, &Net, &Pwd ))
 	{
 		return NULL;
 	}
-	unsigned int data_len= 15; //Len of string -crc
-    unsigned int crcmask = 0x99; //Polynom  CRC Polynom 1001 1001
-    /*
-    printf("%u",d1);
-    
-    printf("-%x", c1);
-    printf("-%x", d1);
-    printf("-%x", d2);
-    printf("-%x", d3);
-    printf("-%x", d4);
-    */
-    
-    
-    
-    
+
     Sdata[C1] = c1 ;
     Sdata[D1] = d1 >> 8;
 	Sdata[2] = d1;
@@ -655,7 +925,7 @@ static PyObject* transmit_data(PyObject* self, PyObject *args)
     Py_INCREF(Py_None);
     return Py_None;
 }
-
+*/
 
 
 
@@ -687,30 +957,17 @@ static PyObject* PeB_say(PyObject* self, PyObject *args)
 
 static PyObject* Pyactivate_receiver( PyObject* self)
 {
-    
+    pthread_mutex_lock(&spi_mutex);
     //rf12_xfer(0xca81); //B2.8 Fifo8 , Sync , !ff , Dr
     rf12_xfer(0xca83); //B2.8 Fifo8 , Sync , ff , Dr
+    waitms(2); //2025
     rf12_xfer(0x82d9); //B2.3 er, ebb, !et, es, ex, !eb, !ew, dc  // deve essere d9 !!! 
-    debugvalue = rf12_xfer(0x0000);  
-    debugRf(debugvalue, 10 );
-    
-    if (debugvalue & 0x4000) // 100 per testare RSSI -- VEDERE SE BASTA QUI 300 per scrivere sempre !!!!
-    {
-	rfm12b_reinitialize();
-	fp=fopen("logc.txt", "a");
-	//rf12_xfer(0xca83); //B2.8 Fifo8 , Sync , ff , Dr
-	//rf12_xfer(0x82d9); //B2.3 er, ebb, !et, !es, ex, !eb, !ew, dc
-	debugvalue = rf12_xfer(0x0000);  
-	debugRf(debugvalue, 11 );
-	if( fp != NULL )
-	{
-	    /* scrive il numero */
-	    fprintf(fp, "%x\n", debugvalue);
-	    /* chiude il file */
-	    fclose(fp);
-	}
+    waitms(2); // 2025
+    debugvalue = rf12_xfer(0x0000);
+    if (debugvalue & 0x4000) {
+        rfm12b_reinitialize();
     }
-   
+    pthread_mutex_unlock(&spi_mutex); // AGGIUNGI QUESTO
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -720,8 +977,10 @@ static PyObject* Pyactivate_receiver( PyObject* self)
    */
 static PyObject* PyDeactivate_receiver( PyObject* self)
 {
+    pthread_mutex_lock(&spi_mutex);
     //rf12_xfer(0x8209); //B2.3 !er , !ebb , !Et , !Es , Ex , !eb , !ew , dc
     rf12_xfer(0xca81); //B2.8 Fifo8 , Sync , !ff , Dr
+    pthread_mutex_unlock(&spi_mutex);
     Py_INCREF(Py_None);
     return Py_None;
 }
@@ -746,9 +1005,14 @@ static PyObject* PyWrite( PyObject* self, PyObject *args)
 		return NULL;
 	}
     int data;
-    
+    // 1. Acquisizione del Lock per proteggere l'accesso al bus SPI
+    pthread_mutex_lock(&spi_mutex);
+
     //data=rf12_xfer(0x0000);
     data=rf12_xfer(n1);
+    // 3. Rilascio del Lock
+    pthread_mutex_unlock(&spi_mutex);
+
     return Py_BuildValue("i",data);
     
 }
@@ -761,6 +1025,8 @@ static PyMethodDef PeB_methods[] ={
 	{"rfmInit",(PyCFunction)rfm12b_initialize,METH_NOARGS, rfm12b_initialize_doc },
 	{"rfmTX",(PyCFunction)transmit_data, METH_VARARGS, transmit_data_doc },
 	{"rfmRX",(PyCFunction)receive_data, METH_VARARGS, receive_data_doc },
+	{"rfmStart",(PyCFunction)Py_rfmStart, METH_NOARGS, "Avvia il thread di ricezione C"},
+    {"rfmCheck",(PyCFunction)Py_rfmCheck, METH_NOARGS, "Controlla se ci sono dati ricevuti dal thread"},
 	{"say_hello",(PyCFunction)PeB_say, METH_VARARGS, "Say hallo from c"},
 	{"rfmEn",(PyCFunction)Pyactivate_receiver, METH_NOARGS, "Active Receiver"},
 	{"rfmDe",(PyCFunction)PyDeactivate_receiver, METH_NOARGS, "Deactive Receiver"},

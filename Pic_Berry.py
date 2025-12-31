@@ -50,10 +50,6 @@ MyID = []  # inizializzato cosi non da errore su thread definire global dove la 
 devices = [] # usare global dove la voglio usare !!!
 #GPIO.setmode(GPIO.BOARD)
 #2025 GPIO.setup(15, GPIO.IN) # ingresso interrupt rfm12b
-try:
-    rfm_irq = DigitalInputDevice(22, pull_up=True, bounce_time=0.02)
-except Exception as e:
-    print(f"Errore inizializzazione Hardware: {e}")
 
 
 #enEvent = False
@@ -227,13 +223,9 @@ def enInt(subject="Abilita interrupt",text=":)"):
 def enInt(subject="Abilita interrupt", text=":)"):
     global enEvent
     try:
-        # Invece di GPIO.add_event_detect, assegniamo la funzione alla proprietà 'when_activated'
-        # Nota: usiamo 'when_activated' perché con pull_up=True, la caduta a GND attiva il device
-        rfm_irq.when_activated = leggiReq
-
-        PeB.rfmEn()  # Mantieni il reset del chip tramite il tuo modulo PeB
-        enEvent = True
-        trace("interrupt acceso", text)
+        PeB.rfmEn()      # Riattiva il ricevitore RFM12B
+        enEvent = True   # Permette al loop di elaborare i dati
+        trace("Ricezione abilitata", text)
     except Exception as e:
         trace("ERRORE ABILITAZIONE", str(e))
         enEvent = False
@@ -242,12 +234,12 @@ def enInt(subject="Abilita interrupt", text=":)"):
 def disInt(subject="Disabilita interrupt", text=":)"):
     global enEvent
     try:
-        rfm_irq.when_activated = None # Rimuove la callback in modo pulito
-        enEvent = False
-        trace("interrupt spento", text)
+        enEvent = False  # Il loop principale ignorerà i pacchetti in arrivo
+        trace("Ricezione sospesa", text)
     except Exception as e:
         trace("ERRORE DISABILITAZIONE", str(e))
     return True
+
 
 
 
@@ -391,8 +383,8 @@ def istantaneo():
     return stringaI.ljust(40)
 
 def inviaComando(richiesta, ndev):    #ndev è il nome del device
-    print(richiesta)
-    print(ndev)
+    #print(richiesta)
+    #print(ndev)
 
     for nd in devices:
         #print nd
@@ -621,84 +613,78 @@ def reqData(dev):
     db.close()
     return esito
 
-def leggiReq(bit):
-    """  Qui leggo le richieste dai dispositivi
+def leggiReq(strRep):
+    """
+        Elabora le richieste ricevute dai dispositivi tramite il modulo C.
+        strRep è già una lista/tupla di dati decodificati.
     """
     global enEvent
     global enEmail
     if not enEvent:
         trace("NON DOVEVO LEGGERE !!!! ESCO IMMEDIATAMENTE")
         return
-    #timeout = 0
-    #while ((not enEvent) or timeout > 200):
-    #    timeout = timeout + 1
-    #    print timeout, enEvent, "dentro leggiReq"
-    #    sleep(.1)
-    #if timeout > 200:
-        
-    #    trace("Dentro leggiReq","Lettura richiesta")
-    #    return False
     enEvent = False
     GPIOLock.acquire()
-    
-   
 
-    
-    #disInt("disabilito interrupt", "Leggo richieste da dispositivo") # ATTENZIONE non posso disabilitare l'evento da dentro l'evento
-    
-    strRep = checkRX(True)
-    trace("arrivato interrupt ",str(strRep))# dopo togliere per non riempire il log e metterlo dentro if qui sotto
-    
-    
-    #sleep(.5)
-    #se mi blocco qui, incasino il PIC ATTENZIONE !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    if strRep !=None and strRep[0] == 'b':
-        pack = ['B',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
-        PeB.rfmTX(*(pack))
-        trace("LeggiReq",str(strRep))        
-        if enEmail == True:
-            sendMail("ALERT da PiC & Berry","RISCHIO DISTACCO CORRENTE \nPotenza watt:",str(strRep[1]))
-    elif strRep !=None and strRep[0] == 'f':
-        pack = ['F',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
-        PeB.rfmTX(*(pack))
-        trace("LeggiReq",str(strRep))        
-        if enEmail == True:
-            sendMail("ALERT da PiC & Berry","RIENTRATO IN VALORI ACCETTABILI \nPotenza watt:",str(strRep[1]),"0")
-        
-    elif strRep !=None and strRep[0] == 'e':
-        try:
-            chiamante = devices[strRep[6]-1]
-        except:            
-            trace("Chaimante non valido, strRep:",str(strRep))
-            PeB.rfmEn()
-            GPIOLock.release()
-            print('esco da interrupt, abilita di nuovo evento')
-            enEvent = True
+    try:
+        # Log del pacchetto arrivato dal thread C
+        trace("Elaborazione dati interrupt", str(strRep))
+
+        if strRep is None:
             return
-        
-        sincPic(chiamante)        
-        if chiamante[9] != None and chiamante[9].find('C') != -1:            
-            statoIniziale(chiamante)           
-        #pack = ["B",0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
-        #PeB.rfmTX(*(pack))
-        trace("LeggiReq1",str(strRep))
-       
-    elif strRep !=None and strRep[0] == 'k':
-        pack = ['K',0,0,0,0,0,strRep[6],MyID[0],MyID[1],MyID[2]]
-        PeB.rfmTX(*(pack))
-        salvaStato(strRep)
-        trace("LeggiReq1",str(strRep))
-    PeB.rfmEn()
-    GPIOLock.release()
-    
 
-    #sleep(5) # tolto 20 ottobre
-    
-    #GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
-    #enEvent = True           
-    print('esco da interrupt, abilita di nuovo evento')
-    enEvent = True
+        tipo_msg = strRep[0]
+        id_dispositivo = strRep[6]
+
+        # 1. GESTIONE ALERT POTENZA ('b' = Superamento, 'f' = Rientro)
+        if tipo_msg == 'b':
+            pack = ['B', 0, 0, 0, 0, 0, id_dispositivo, MyID[0], MyID[1], MyID[2]]
+            PeB.rfmTX(*(pack))
+            trace("LeggiReq - Alert Power", str(strRep))
+            if enEmail:
+                sendMail("ALERT da PiC & Berry", "RISCHIO DISTACCO CORRENTE \nPotenza watt:", str(strRep[1]))
+
+        elif tipo_msg == 'f':
+            pack = ['F', 0, 0, 0, 0, 0, id_dispositivo, MyID[0], MyID[1], MyID[2]]
+            PeB.rfmTX(*(pack))
+            trace("LeggiReq - Rientro Power", str(strRep))
+            if enEmail:
+                sendMail("ALERT da PiC & Berry", "RIENTRATO IN VALORI ACCETTABILI \nPotenza watt:", str(strRep[1]),
+                         "0")
+
+        # 2. GESTIONE SINCRONIZZAZIONE ('e' = Richiesta Init dispositivo)
+        elif tipo_msg == 'e':
+            try:
+                # Cerchiamo il dispositivo che ha inviato l'interrupt
+                chiamante = devices[id_dispositivo - 1]
+                sincPic(chiamante)
+
+                # Se il dispositivo supporta comandi, aggiorniamo lo stato iniziale
+                if chiamante[9] is not None and 'C' in chiamante[9]:
+                    statoIniziale(chiamante)
+                trace("LeggiReq - Sync eseguita", str(strRep))
+            except IndexError:
+                trace("Chiamante non valido", f"ID: {id_dispositivo}")
+
+        # 3. GESTIONE STATO ('k' = Messaggio di stato/conferma)
+        elif tipo_msg == 'k':
+            pack = ['K', 0, 0, 0, 0, 0, id_dispositivo, MyID[0], MyID[1], MyID[2]]
+            PeB.rfmTX(*(pack))
+            salvaStato(strRep)
+            trace("LeggiReq - Stato salvato", str(strRep))
+
+    except Exception as e:
+        trace("ERRORE CRITICO in leggiReq", str(e))
+
+    finally:
+        # Fondamentale: riabilitiamo il modulo e rilasciamo il lock
+        PeB.rfmEn()
+        GPIOLock.release()
+        enEvent = True
+        print('Fine elaborazione pacchetto, pronto per il prossimo.')
+
     return
+
 
 def update(dev):   
    dev_gg = dev+"_gg"
@@ -1000,55 +986,43 @@ if __name__ == "__main__":
                 
         #GPIOLock.release()
         #enEvent =True
-        enInt("Ablito interrupt","prima di entrare nel while principale")
+
+        PeB.rfmStart()
+
+        enInt("Abilito ricezione", "prima di entrare nel loop")
+
+        last_sync_time = datetime.now()
         while True:
-            print("INIZIO ATTESA")
-            #if not enEvent:
-            #    enInt("Ablito interrupt","nel while principale")
-        
-                #GPIOLock.acquire()
-                #PeB.rfmEn()
-                #try:
-                #    GPIO.add_event_detect(15, GPIO.FALLING, callback=leggiReq, bouncetime=1)# attenzione aggiungere solo se non c'è
-                #except RuntimeError:
-                #    print "ERA GIA ATTIVATO L'INTERRUPT" #se in log non trovo mai questo eliminare il try-except
-                #    trace("dentro while Principale:","Errore Interrupt gia attivato")
-                #           
-                #enEvent = True
-                #GPIOLock.release()
+            # 1. Gestione MQTT (Non bloccante)
+            if mqttConnect:
+                mqttclient.loop(timeout=0.01)
 
+            # 2. Controllo dati dal modulo C (Polling non bloccante)
+            if enEvent:
+                # rfmCheck restituisce i byte se l'interrupt è scattato in C, altrimenti None
+                nuovi_dati = PeB.rfmCheck()
+                if nuovi_dati:
+                    # Chiamiamo la tua logica di elaborazione esistente
+                    leggiReq(nuovi_dati)
 
-            #sleep(20000) #5,5 ore
-            sleep(10000) # 2,5 ore
-            #sleep(10) #ogni 5 secondi
+            # 3. Task pianificati (ogni 2.5 ore come nel tuo originale)
+            if (datetime.now() - last_sync_time).total_seconds() > 10000:
+                if disInt("Sospendo per manutenzione", "Lettura ciclica"):
+                    for i in devices:
+                        if i[9] is not None and 'G' in i[9]:
+                            reqData(i)
+                            data = datetime.now()
+                            if data.hour < 8 or data.hour > 20:
+                                sincPic(i)
+                                sleep(1)
+                            update(i[0])
+                            update_m(i[0])
 
-            #GPIOLock.acquire()
-            #GPIO.remove_event_detect(15)
-            #enEvent = False            
-            if disInt("Disabilito interrupt","Per lettura ogni xx ore"):
-                # sleep(.5) #tolto 11/01/17
-                for i in devices:
-                    if i[9] != None and i[9].find('G') != -1:
-                        print(reqData(i))  # fare anche il sink 1 volta al gg prima delle 8:00 !
-                        data = datetime.now()
-                        # sleep(5) #tolto 11/01/17
-                        if data.hour < 8 or data.hour > 20:
-                            sincPic(i)
-                            sleep(2)
-                        update(i[0]) 
-                        update_m(i[0])
-                enInt("Ablito interrupt","nel while principale")
-            else:
-                
-                trace("NON RIESCO A DISABILITARE INTERRUPT","Riprovo più tardi")
-                
+                    last_sync_time = datetime.now()
+                    enInt("Ripristino ricezione", "Fine manutenzione")
 
-            #GPIOLock.release()
-            
-
-        server.shutdown() # messo per chiudere il server quando esco !!!! togliere in produzione
-        GPIO.cleanup()
-        rfm_irq.close()
+            # Un piccolo sleep per non saturare la CPU (50ms)
+            sleep(0.05)
     except KeyboardInterrupt:
         print("keyboard interrupt")
         #GPIO.cleanup()
