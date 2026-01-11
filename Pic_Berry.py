@@ -511,7 +511,7 @@ def sincPic(device): # ritorna la differenza di ora
         pack = ['S',giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2]]
         print(pack)
         #PeB.rfmTX(giorno,ora,minuti,secondi,0,device[1],MyID[0],MyID[1],MyID[2])
-        PeB.rfmTX(*(pack))
+        PeB.rfmTX(*pack)
         strRep = checkRX(True,device[1])
         print(strRep)
         if strRep != None and strRep[0]=="s" and strRep[1]== giorno and strRep[2]== ora  and strRep[3]==minuti and strRep[4]== secondi and (-3 < strRep[5] < 3): # risponde con giorno, minuti, secondi giusti e deltasec !!!attenzione nuovi pic rispondono solo in positivo !!!

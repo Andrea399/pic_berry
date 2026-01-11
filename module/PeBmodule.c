@@ -758,7 +758,7 @@ static PyObject* transmit_data(PyObject* self, PyObject *args)
     signed short int d1, d2, d3, d4;
     unsigned char c2, To, From, Net, Pwd;
     char Sdata[16];
-    unsigned int data_len = 15;
+    unsigned int data_len = 15; // Len of string -crc
     unsigned int crcmask = 0x99;
     short crc = 0;
     unsigned int i;
