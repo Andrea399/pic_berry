@@ -405,7 +405,7 @@ def salvaStato(risp):    # risp è la stringa arrivata da pic
             else:
                 mqttclient.publish(mqttPrefix + d[0]+"/on", payload= "false", qos=0, retain=False)
                 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     if (risp[1]==1 and risp[2]==1): # risp[0] == "g" or risp[0] == "n":
         sql = "UPDATE devices SET stato = '%s' WHERE adr = '%s';" % ('g', risp[6])
@@ -516,7 +516,7 @@ def ReqPicS(device): # invio 1 per risponrere alla 'o' e poi fino a che non mi r
 def reqData(dev):
     trace("Agg.",str(dev[0]))  #registro log collegamenti 
     esito = False 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     watt = ReqPic(dev)
     wacount = 0
@@ -663,7 +663,7 @@ def leggiReq(bit):
 def update(dev):   
    dev_gg = dev+"_gg"
    
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql= "SELECT MAX(giorno) FROM %s;" %(dev_gg)
    cursore.execute(MySql)   
@@ -745,7 +745,7 @@ def update_m(dev):
    #dev = "fotov"  #rimuovere questa riga !!!!!!!!!!!!!
    dev_gg = dev+"_gg"
    dev_mm = dev+"_mm"
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql = "SELECT giorno FROM %s WHERE id_mm =(SELECT MAX(id_mm) FROM %s);" %(dev_mm,dev_mm)
 
@@ -834,7 +834,7 @@ def trace(funzione="vuota", esito="Vuoto"):
 
 def loadDevices():
     global devices
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
     cursore = db.cursor()
     sql = "SELECT * FROM devices;" 
     try:   
@@ -875,7 +875,7 @@ if __name__ == "__main__":
         server = socketserver.TCPServer((HOST, PORT), MyTCPHandler)        
         threadPHP = threading.Thread(target=serverPHP)
         threadPHP.start()        
-        db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+        db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
         cursore = db.cursor()
         sql = "SELECT * FROM devices;" 
         try:   

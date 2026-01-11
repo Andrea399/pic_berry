@@ -24,13 +24,13 @@ except:
 HOME = "/home/pi"
 passMy = "myseriel7"
 #passMy = ""
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
 cursore = db.cursor()
-dbOld = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db='fotov')
+dbOld = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db='fotov')
 curOld = dbOld.cursor()
 
 def updateold():
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql= "SELECT MAX(giorno) FROM fotov_gg;"
    cursore.execute(MySql)

@@ -23,7 +23,7 @@ try:
 except:
     print("File di configurazione mancante")
 
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy)
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy)
 cursore = db.cursor()
 
 cursore.execute('USE pic_berry')

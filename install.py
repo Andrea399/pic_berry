@@ -22,16 +22,58 @@ try:
 except:
     print("File di configurazione mancante")
 try:
-   dbM = MySQLdb.connect(host="localhost",user="root",passwd='')
+   dbM = MySQLdb.connect(
+      host="localhost",
+      user="root",
+      unix_socket="/var/run/mysqld/mysqld.sock"
+   )
    cursoreM = dbM.cursor()
-   cursoreM.execute("GRANT ALL ON pic_berry.* TO root@localhost IDENTIFIED BY '%s';" % (passMy)) 
-   print("SETTO password in MariaDB")
+
+   cursoreM.execute("CREATE DATABASE IF NOT EXISTS pic_berry CHARACTER SET utf8mb4")
+
+   # Drop
+   cursoreM.execute(
+      f"DROP USER IF EXISTS '{dbUser}'@'localhost'"
+   )
+
+   # Create
+   cursoreM.execute(
+      "CREATE USER %s@'localhost' IDENTIFIED BY %s",
+      (dbUser, passMy)
+   )
+
+   # Grant
+   cursoreM.execute(
+      f"GRANT ALL PRIVILEGES ON pic_berry.* TO '{dbUser}'@'localhost'"
+   )
+
+   cursoreM.execute("FLUSH PRIVILEGES")
+
+   """
+   cursoreM.execute(
+       "DROP USER IF EXISTS %s@localhost",
+       (dbUser,)
+   )
+   cursoreM.execute(
+       "CREATE USER %s@localhost IDENTIFIED BY %s",
+       (dbUser, passMy)
+   )
+   # Privilegi
+   cursoreM.execute(
+       "GRANT ALL PRIVILEGES ON pic_berry.* TO %s@localhost",
+       (dbUser,)
+   )
+
+   cursoreM.execute("FLUSH PRIVILEGES")
+
+   """
+   print("Database e password creati in MariaDB")
    dbM.commit()
    dbM.close()
 except:
-   print(" Passoword in MariaDB già Settata")
-   
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy)
+   print("Database o passoword in MariaDB già Settati")
+
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy)
 cursore = db.cursor()
 
 cursore.execute('CREATE DATABASE IF NOT EXISTS pic_berry;')

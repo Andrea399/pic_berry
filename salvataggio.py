@@ -24,13 +24,13 @@ except:
 HOME = "/home/pi"
 passMy = "mckacu01"
 passMy = ""
-db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
 cursore = db.cursor()
 
 def update(dev):
    dev_gg = dev+"_gg"
    
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql= "SELECT MAX(giorno) FROM %s;" %(dev_gg)
    cursore.execute(MySql)
@@ -96,7 +96,7 @@ def update_m(dev):
    #dev = "fotov"  #rimuovere questa riga !!!!!!!!!!!!!
    dev_gg = dev+"_gg"
    dev_mm = dev+"_mm"
-   db = MySQLdb.connect(host="localhost", user="root", passwd= passMy, db="pic_berry")
+   db = MySQLdb.connect(host="localhost", user=dbUser, passwd= passMy, db="pic_berry")
    cursore = db.cursor()
    MySql = "SELECT giorno FROM %s WHERE id_mm =(SELECT MAX(id_mm) FROM %s);" %(dev_mm,dev_mm)
 

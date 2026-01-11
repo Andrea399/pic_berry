@@ -38,7 +38,7 @@ except:
 
 if __name__ == "__main__":
 
-    db = MySQLdb.connect(host="localhost",user="root",passwd=passMy, db="pic_berry")
+    db = MySQLdb.connect(host="localhost",user=dbUser,passwd=passMy, db="pic_berry")
         cursore = db.cursor()
         sql = "SELECT * FROM devices;" 
         try:   
