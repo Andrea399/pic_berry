@@ -1,0 +1,15 @@
+[Unit]
+Description=Pic & Berry (RFM12b via /dev/spidev0.1, senza root)
+After=network-online.target mariadb.service mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__USER__
+WorkingDirectory=__PROJECT_DIR__
+ExecStart=__PROJECT_DIR__/peb-venv/bin/python Pic_Berry.py
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
