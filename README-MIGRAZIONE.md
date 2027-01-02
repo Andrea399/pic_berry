@@ -64,6 +64,7 @@ PIC remoti non si accorgono di nulla.
 ├── test_peb.py               ← test hardware da fare al primo avvio
 ├── Pic_Berry.py              ← il programma principale (invariato)
 ├── Pic_Berry_C.py            ← la tua configurazione (utente, DB, radio)
+├── conf.py                   ← tool di amministrazione (tabella devices + radio)
 ├── module-spidev/
 │   ├── PeBmodule_spidev.c    ← il nuovo modulo (stessa API di PeBmodule.c)
 │   ├── rfm12b.h              ← copia dell'header originale del protocollo
@@ -207,6 +208,20 @@ Per rieseguirlo (serve `gcc` e `python3-dev`):
 
 ```bash
 PEB_TEST_PYTHON=python3.13 python3 module-spidev/test-equivalenza/drive.py
+```
+
+## Strumenti: conf.py
+
+Tool interattivo per modificare i record della tabella `devices` e inviare
+configrazioni ai moduli PIC via radio. Versione aggiornata per lo stack
+Trixie (gennaio 2027): niente `eval(input())` (Invio accetta il valore
+proposto, gli errori di battitura non mandano in crash), niente RPi.GPIO,
+SQL parametrizzato, radio opzionale (senza radio resta utilizzabile la
+modifica del database), messaggi d'errore chiari.
+
+```bash
+sudo systemctl stop peb          # se si usa la radio
+peb-venv/bin/python conf.py      # NON "python conf.py": i moduli stanno nel venv
 ```
 
 ## Rollback
